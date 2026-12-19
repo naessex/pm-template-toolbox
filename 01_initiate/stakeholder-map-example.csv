@@ -1,0 +1,6 @@
+Stakeholder,Role,Interest (high or low),Influence (high or low),What they need from the project,How we keep them informed,How often
+Dana Ruiz,Sponsor,High,High,The online return share reaches 80%,Status report and a 15-minute review,Weekly
+Support agents,Users of the agent guide,High,Low,Fewer return emails and a clear handoff,Team huddle and the agent guide,Every two weeks
+Finance team,Owns refunds,Low,High,Refunds stay accurate and on time,Status report,Monthly
+Label vendor,Supplier,Low,Medium,Clear volumes and a test plan,Email from the project manager,At each milestone
+Customers,End users,High,Low,A return that takes under five minutes,Status emails from the portal,Per return
