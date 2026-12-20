@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Review: {{TITLE: e.g. Article · Why habits beat goals}}</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --ink2:#3d3d3a; --bg:#f9f9f7; --card:#ffffff; --border:#e2e2dd; --soft:#f4f4f0;
+    --accent:#4a3aff; --accent-soft:#ece9ff;
+    --pass:#1d7a3a; --pass-bg:#e6f5eb; --pass-bd:#a7d5b7;
+    --warn:#b45309; --warn-bg:#fef3c7; --warn-bd:#fcd96b;
+    --fail:#b91c1c; --fail-bg:#fee2e2; --fail-bd:#f5a3a3;
+    --info:#2563eb; --info-bg:#eef4ff;
+    --muted:#6b7280; --code-bg:#0f1320; --code-ink:#e8ecff; --lock:#cfcfcf;
+    --red:#b91c1c; --yellow:#a16207; --green:#1d7a3a;
+    --mono:'Courier New',monospace; --serif:Georgia,'Times New Roman',serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding:0 0 120px}
+  a{color:var(--accent)} a:hover{color:#2f20d6}
+  code{background:#eef0f4;border:1px solid #e0e2e8;padding:0 5px;border-radius:4px;font-family:var(--mono);font-size:.85em;word-break:break-word}
+  button{font-family:inherit}
+  .wrap{max-width:920px;margin:0 auto;padding:24px 16px}
+
+  
+  .progress{position:sticky;top:0;z-index:20;background:rgba(249,249,247,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--border)}
+  .progress-inner{max-width:920px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .pcount{font-size:.82rem;font-weight:700;color:var(--muted);white-space:nowrap}
+  .pbar{flex:1;min-width:140px;height:9px;background:#e7e7e2;border-radius:99px;overflow:hidden}
+  .pbar>span{display:block;height:100%;width:0;background:var(--accent);transition:width .35s ease}
+  .vchip{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:99px;white-space:nowrap;background:var(--accent-soft);color:var(--accent)}
+  .vchip.pass{background:var(--pass-bg);color:var(--pass)} .vchip.fail{background:var(--fail-bg);color:var(--fail)} .vchip.defer{background:var(--warn-bg);color:var(--warn)}
+
+  
+  .kicker{font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px}
+  .kicker code{text-transform:none;letter-spacing:0}
+  h1{font-size:1.7rem;font-weight:800;letter-spacing:-.01em;line-height:1.2;margin:8px 0;text-wrap:pretty}
+  .lede{margin:0 0 18px;font-size:1rem;color:var(--ink2);max-width:720px;text-wrap:pretty}
+
+  
+  .levelcard{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;background:var(--card);border:1px solid var(--border);border-left:6px solid var(--muted);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+  .levelcard.red{border-left-color:var(--red)} .levelcard.yellow{border-left-color:var(--yellow)} .levelcard.green{border-left-color:var(--green)}
+  .lights{display:flex;gap:6px}
+  .lights span{width:22px;height:22px;border-radius:50%;background:#e7e7e2;border:1px solid var(--border)}
+  .lights span.on.red{background:var(--red)} .lights span.on.yellow{background:#eab308} .lights span.on.green{background:var(--green)}
+  .lvl-t{font-weight:800;font-size:1rem}
+  .lvl-d{flex:1 1 300px;font-size:.9rem;color:var(--ink2)}
+  .srccard{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.86rem;color:var(--muted);margin-bottom:26px}
+  .srccard b{color:var(--ink)}
+  .redwarn{display:none;background:var(--fail-bg);border:1px solid var(--fail-bd);border-left:4px solid var(--fail);border-radius:8px;padding:10px 14px;margin:0 0 18px;font-size:.9rem;font-weight:700;color:var(--fail)}
+  .redwarn.show{display:block}
+
+  
+  .sec{margin-bottom:18px}
+  .sec-h{display:flex;align-items:baseline;gap:10px;width:100%;background:none;border:none;border-bottom:1px solid var(--border);padding:8px 0;margin:0 0 12px;cursor:pointer;text-align:left;color:inherit}
+  .sec-n{font-size:.74rem;font-weight:800;color:var(--accent);font-family:var(--mono)}
+  .sec-t{font-size:1.2rem;font-weight:800}
+  .sec-tog{margin-left:auto;font-size:.8rem;font-weight:700;color:var(--accent);white-space:nowrap}
+  .sec-tog::before{content:"▴ Collapse"}
+  .sec.collapsed .sec-tog::before{content:"▾ Expand"}
+  .sec.collapsed .sec-body{display:none}
+  .sec-intro{margin:0 0 12px;font-size:.92rem;color:var(--ink2);max-width:720px}
+
+  
+  .handoff{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .handoff>div{display:flex;flex-wrap:wrap;gap:4px 12px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:.9rem}
+  .handoff .k{flex:0 0 150px;font-weight:800}
+  .handoff .v{flex:1 1 260px;min-width:0}
+  details.fold{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:0 0 12px}
+  details.fold>summary{cursor:pointer;font-weight:700;font-size:.9rem;color:var(--ink2)}
+  details.fold ol, details.fold ul{margin:10px 0 4px 1.2em;font-size:.9rem;display:flex;flex-direction:column;gap:6px}
+  .optwrap{overflow-x:auto}
+  table.gloss{border-collapse:collapse;width:100%;min-width:480px;font-size:.86rem;margin:10px 0 4px}
+  table.gloss th,table.gloss td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+  table.gloss th{background:#eef2f7}
+
+  
+  .howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:8px}
+  .howto div{font-size:.88rem;background:var(--accent-soft);border-radius:8px;padding:10px 12px}
+  .howto b{color:var(--accent)}
+  .fine{font-size:.82rem;color:var(--muted);margin-bottom:6px}
+  .spotnote{display:none;background:var(--pass-bg);border:1px solid var(--pass-bd);border-radius:8px;padding:10px 14px;margin:6px 0 10px;font-size:.88rem}
+  .spotnote.show{display:block}
+
+  
+  .step{background:var(--card);border:1px solid var(--border);border-radius:10px;margin:14px 0;overflow:hidden;transition:opacity .2s}
+  .step[data-kind="overall"]{border-left:4px solid var(--accent)}
+  .step.is-locked{opacity:.45;pointer-events:none}
+  .step.is-locked .step-body,.step.is-locked .gate,.step.is-done .step-body,.step.is-done .gate{display:none}
+  .step-head{display:flex;align-items:center;gap:12px;padding:15px 18px;flex-wrap:wrap}
+  .step.is-done .step-head{cursor:pointer}
+  .step-num{flex-shrink:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.85rem;background:var(--accent-soft);color:var(--accent)}
+  .step.is-locked .step-num{background:#eee;color:var(--lock)}
+  .step-num.done-pass{background:var(--pass);color:#fff} .step-num.done-fix{background:var(--warn);color:#fff} .step-num.done-reject{background:var(--fail);color:#fff}
+  .step-title{flex:1;min-width:180px;font-weight:700;font-size:1rem}
+  .step-meta{font-size:.7rem;font-weight:800;color:var(--muted);font-family:var(--mono)}
+  .done-chip{font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:99px}
+  .done-chip.pass{background:var(--pass-bg);color:var(--pass)} .done-chip.fix{background:var(--warn-bg);color:var(--warn)} .done-chip.reject{background:var(--fail-bg);color:var(--fail)}
+  .step-body{padding:0 18px 18px}
+  .step.spot .step-num{background:var(--soft);color:var(--muted)}
+
+  
+  .job{background:var(--info-bg);border-left:4px solid var(--info);padding:10px 13px;border-radius:6px;font-size:.93rem}
+  .copy{font-family:var(--serif);font-size:1.04rem;line-height:1.7;background:#fffef9;border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:12px 0;display:flex;flex-direction:column;gap:10px}
+  .copy h2,.copy h3{font-family:system-ui,-apple-system,sans-serif;font-size:1.1rem;line-height:1.3}
+  .cf{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .cf>div{flex:1 1 240px;border-radius:8px;padding:10px 12px;font-size:.9rem}
+  .cf .ok{background:#effaf3;border:1px solid #b7e4c7}
+  .cf .flag{background:#fdf2f2;border:1px solid #f5c2c7}
+  .tag{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+  .cf .ok .tag{color:var(--pass)} .cf .flag .tag{color:var(--fail)}
+  .notes2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
+  .nlabel{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:700;margin-top:12px}
+  .notes2 .nlabel{margin-top:0}
+  textarea.notes{min-height:76px;padding:10px 12px;border:1px solid var(--border);border-radius:7px;font-family:inherit;font-size:.9rem;font-weight:400;resize:vertical;background:#fffdf8;width:100%}
+  textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  textarea.need{border-color:var(--fail);background:var(--fail-bg)}
+
+  
+  .suggest{background:var(--soft);border-radius:8px;padding:10px 14px;font-size:.9rem;margin-bottom:10px}
+  .tally{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+  .tally span{font-size:.8rem;font-weight:800;padding:4px 10px;border-radius:99px}
+  .tally .p{background:var(--pass-bg);color:var(--pass)} .tally .f{background:var(--warn-bg);color:var(--warn)} .tally .r{background:var(--fail-bg);color:var(--fail)} .tally .s{background:#eee;color:var(--muted)}
+  .roundnote{background:var(--warn-bg);border:1px solid var(--warn-bd);border-left:4px solid var(--warn);border-radius:8px;padding:9px 13px;margin:0 0 10px;font-size:.88rem}
+
+  
+  .gate{padding:0 18px 18px}
+  .gate-in{padding-top:14px;border-top:1px dashed var(--border)}
+  .gate-q{font-weight:800;font-size:.95rem;margin-bottom:10px}
+  .gate-btns{display:flex;gap:10px;flex-wrap:wrap}
+  .gbtn{border:2px solid;border-radius:8px;padding:10px 16px;font-size:.9rem;font-weight:800;cursor:pointer;background:#fff;transition:transform .08s}
+  .gbtn:active{transform:scale(.97)}
+  .gbtn.pass{border-color:var(--pass);color:var(--pass)} .gbtn.pass:hover{background:var(--pass-bg)}
+  .gbtn.fix{border-color:var(--warn);color:var(--warn)} .gbtn.fix:hover{background:var(--warn-bg)}
+  .gbtn.reject{border-color:var(--fail);color:var(--fail)} .gbtn.reject:hover{background:var(--fail-bg)}
+  .gate-hint{display:none;margin-top:10px;font-size:.84rem;font-weight:700;color:var(--fail)}
+  .gate-hint.show{display:block}
+
+  
+  #final{display:none;margin-top:26px;border-radius:12px;padding:22px 24px;border:2px solid var(--pass);background:var(--pass-bg)}
+  #final.revise{border-color:var(--warn);background:var(--warn-bg)}
+  #final.rework{border-color:var(--fail);background:var(--fail-bg)}
+  #final h2{font-size:1.25rem;margin-bottom:6px}
+  #final .summary{font-size:.92rem;margin-bottom:12px}
+  pre{position:relative;background:var(--code-bg);color:var(--code-ink);padding:38px 18px 16px;border-radius:8px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.55;white-space:pre-wrap}
+  .copy-btn{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:5px;font-size:.72rem;font-weight:700;padding:4px 10px;cursor:pointer}
+  .final-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .fa-reopen{background:transparent;border:1px solid var(--muted);color:var(--muted);border-radius:8px;padding:9px 16px;font-weight:800;font-size:.86rem;cursor:pointer}
+  .fa-restart{background:none;border:none;color:var(--muted);font-size:.84rem;text-decoration:underline;cursor:pointer}
+  footer{max-width:920px;margin:40px auto 0;padding:16px 16px 0;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border)}
+  @media (max-width:520px){ h1{font-size:1.4rem} .handoff .k{flex-basis:100%} .copy{padding:12px 13px} }
+</style>
+</head>
+<body>
+
+<div class="progress">
+  <div class="progress-inner">
+    <span class="pcount" id="pcount">Block 1</span>
+    <div class="pbar"><span id="pfill"></span></div>
+    <span class="vchip" id="vchip">In progress</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="kicker">
+    <span>{{Task ID or tracker link}}</span><span>Handed off {{YYYY-MM-DD}}</span><span>Source <code>{{drafts/slug.md}}</code></span><span id="roundk">Round 1</span>
+  </div>
+  <h1>{{TITLE: what the piece is, e.g. "Article: Why habits beat goals"}}</h1>
+  <p class="lede">{{Two or three sentences. What you asked for. What the agent drafted. What you do on this page, e.g. "You read six blocks, mark each one, and give one overall verdict."}}</p>
+
+  <div class="levelcard" id="levelcard">
+    <div class="lights"><span class="red"></span><span class="yellow"></span><span class="green"></span></div>
+    <div class="lvl-t" id="lvl-t">Review level</div>
+    <div class="lvl-d" id="lvl-d"></div>
+  </div>
+  <div class="srccard">
+    <span><b>Proposed by</b> The agent</span><span><b>Confirmed by</b> {{the operator, at the hand-off}}</span><span><b>Words</b> {{N}}</span><span><b>Blocks</b> {{N}}</span><span><b>Reading time</b> {{N}} min</span>
+  </div>
+  <div class="redwarn" id="redwarn">Red work: the operator writes it. Use this page only to review a draft that the operator wrote. The agent asks each time whether you want a review.</div>
+
+  
+  <section class="sec" data-sec="s1">
+    <button class="sec-h"><span class="sec-n">01</span><span class="sec-t">The hand-off</span><span class="sec-tog"></span></button>
+    <div class="sec-body">
+      <p class="sec-intro">This is the brief the agent drafted against. If the brief is wrong, give the overall verdict <b>Rework</b> and say why.</p>
+      <div class="handoff">
+        <div><span class="k">What to write</span><span class="v">{{The piece, its format, and its length, e.g. "A 900-word article for the newsletter."}}</span></div>
+        <div><span class="k">Who reads it</span><span class="v">{{The audience, in one sentence.}}</span></div>
+        <div><span class="k">What it must do</span><span class="v">{{The one outcome for the reader, e.g. "The reader books a call."}}</span></div>
+        <div><span class="k">Voice</span><span class="v">{{The voice guide, or a past piece that sounds right.}}</span></div>
+        <div><span class="k">Review level</span><span class="v" id="lvl-row">{{Set by REVIEW_LEVEL in the script.}}</span></div>
+        <div><span class="k">Done when</span><span class="v">{{The finish line, e.g. "It is live on the site and linked in the tracker."}}</span></div>
+        <div><span class="k">Decide by</span><span class="v">{{Date. After this date, the piece misses its slot.}}</span></div>
+      </div>
+      <details class="fold">
+        <summary>Glossary</summary>
+        <div class="optwrap">
+          <table class="gloss">
+            <tr><th>Short</th><th>Stands for</th><th>What it means here</th></tr>
+            <tr><td>UAT</td><td>User acceptance testing</td><td>The operator checks the finished draft before it counts as done. This page is the UAT for written work.</td></tr>
+            <tr><td>RYG</td><td>Red, yellow, green</td><td>The review level. It says how much of the operator's time the piece needs before it ships.</td></tr>
+            <tr><td>Block</td><td>One part of the piece</td><td>One heading section of the Markdown source, or one part of a long section. Each block gets its own verdict.</td></tr>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  
+  <section class="sec" data-sec="s2">
+    <button class="sec-h"><span class="sec-n">02</span><span class="sec-t">Your review</span><span class="sec-tog"></span></button>
+    <div class="sec-body">
+      <div class="howto">
+        <div><b>1 · Read a block.</b> Each block says what it must do. Read the copy against that job.</div>
+        <div><b>2 · Give a verdict.</b> Pass keeps it. Fix changes it as your comment says. Reject cuts it or starts it again.</div>
+        <div><b>3 · Give the overall verdict.</b> Then copy the summary at the end and paste it in chat.</div>
+      </div>
+      <div class="fine">Fix and Reject need a comment or your own wording. Nothing on this page publishes anything.</div>
+      <div class="spotnote" id="spotnote"><b>Green work: spot-check only.</b> Block verdicts are off. Read what you want, leave a comment where it helps, and give the overall verdict.</div>
+
+      
+      <section class="step" data-kind="block">
+        <div class="step-head">
+          <span class="step-num">1</span>
+          <span class="step-title">B1 · {{Block name, e.g. Headline and hook}}</span>
+          <span class="step-meta">{{N}} words</span>
+        </div>
+        <div class="step-body">
+          <div class="job"><b>This block must:</b> {{one sentence, e.g. "make a busy reader stop and read the first paragraph."}}</div>
+          <div class="copy">
+            <h2>{{The headline, if this block has one}}</h2>
+            <p>{{The copy, exactly as it is in the Markdown source. One p per paragraph.}}</p>
+          </div>
+          <div class="cf">
+            <div class="ok"><div class="tag">Pass it if</div>{{What a good version of this block does.}}</div>
+            <div class="flag"><div class="tag">Fix it if</div>{{The usual way this kind of block fails, e.g. "the hook states the topic but not the stakes."}}</div>
+          </div>
+          <div class="notes2">
+            <label class="nlabel">Your comment<textarea class="notes" data-note="comment" placeholder="What to change, and why. Leave blank if it passes."></textarea></label>
+            <label class="nlabel">Your wording (optional)<textarea class="notes" data-note="wording" placeholder="Type your own version. The agent uses it word for word."></textarea></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" data-kind="block">
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <span class="step-title">B2 · {{Block name, e.g. The argument}}</span>
+          <span class="step-meta">{{N}} words</span>
+        </div>
+        <div class="step-body">
+          <div class="job"><b>This block must:</b> {{one sentence}}</div>
+          <div class="copy">
+            <p>{{Paragraph.}}</p>
+            <p>{{Paragraph.}}</p>
+          </div>
+          <div class="cf">
+            <div class="ok"><div class="tag">Pass it if</div>{{…}}</div>
+            <div class="flag"><div class="tag">Fix it if</div>{{…}}</div>
+          </div>
+          <div class="notes2">
+            <label class="nlabel">Your comment<textarea class="notes" data-note="comment" placeholder="What to change, and why. Leave blank if it passes."></textarea></label>
+            <label class="nlabel">Your wording (optional)<textarea class="notes" data-note="wording" placeholder="Type your own version. The agent uses it word for word."></textarea></label>
+          </div>
+        </div>
+      </section>
+
+      
+      <section class="step" data-kind="overall">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <span class="step-title">Should this piece ship as it stands?</span>
+        </div>
+        <div class="step-body">
+          <div class="tally" id="tally"></div>
+          <div class="suggest" id="suggest"></div>
+          <div class="roundnote" id="roundnote" style="display:none"></div>
+          <label class="nlabel">Anything to add?<textarea class="notes" placeholder="Optional · what the next round must get right, or why the brief was wrong"></textarea></label>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <div id="final"></div>
+
+  <details class="fold" style="margin-top:30px">
+    <summary>What happens after you paste the summary</summary>
+    <ul>
+      <li><b>Ship.</b> The agent moves the copy from the Markdown source onto its page, then marks the task done.</li>
+      <li><b>Revise.</b> The agent changes only the blocks marked Fix or Reject. The agent uses your wording word for word. Passed blocks stay as they are, and round 2 opens on the first changed block.</li>
+      <li><b>Rework.</b> The agent rewrites the hand-off with you first, then drafts again from round 1.</li>
+      <li><b>Round limit.</b> After round {{MAX_ROUNDS}}, the agent does not start another round. The agent opens a decision guide instead.</li>
+    </ul>
+  </details>
+</div>
+
+<footer>
+  {{TITLE}} &bull; a review of written work
+</footer>
+
+<script>
+
+(function(){
+  "use strict";
+  
+  const WALK_LABEL = "{{TITLE: e.g. Article · Why habits beat goals}}";
+  const REVIEW_LEVEL = "yellow";   
+  const ROUND = 1;                  
+  const MAX_ROUNDS = 2;             
+  
+
+  const LEVELS = {
+    green:  {name:'Green', text:'the agent drafts and ships. You spot-check and give the overall verdict only.'},
+    yellow: {name:'Yellow', text:'the agent drafts and you edit. Give every block a verdict. Type your own wording where you want it.'},
+    red:    {name:'Red', text:'You write this piece. The agent supports with research and an outline, but does not draft it.'}
+  };
+  const level = LEVELS[REVIEW_LEVEL] ? REVIEW_LEVEL : 'yellow';
+  const GREEN = level === 'green';
+  document.getElementById('levelcard').classList.add(level);
+  document.querySelector('.lights .' + level).classList.add('on');
+  document.getElementById('lvl-t').textContent = 'Review level: ' + LEVELS[level].name;
+  document.getElementById('lvl-d').textContent = LEVELS[level].text;
+  document.getElementById('lvl-row').textContent = LEVELS[level].name + '. ' + LEVELS[level].text;
+  document.getElementById('roundk').textContent = 'Round ' + ROUND + ' of ' + MAX_ROUNDS;
+  document.getElementById('redwarn').classList.toggle('show', level === 'red');
+  document.getElementById('spotnote').classList.toggle('show', GREEN);
+
+  
+  const SEC_KEY = 'wr-sections:' + location.pathname;
+  let secState = {}; try { secState = JSON.parse(localStorage.getItem(SEC_KEY)) || {}; } catch(e) {}
+  document.querySelectorAll('.sec').forEach(sec=>{
+    const k = sec.dataset.sec;
+    if (secState[k] === false) sec.classList.add('collapsed');
+    sec.querySelector('.sec-h').addEventListener('click',()=>{
+      sec.classList.toggle('collapsed');
+      secState[k] = !sec.classList.contains('collapsed');
+      try { localStorage.setItem(SEC_KEY, JSON.stringify(secState)); } catch(e) {}
+    });
+  });
+
+  const blocks = Array.from(document.querySelectorAll('.step[data-kind="block"]'));
+  const overall = document.querySelector('.step[data-kind="overall"]');
+  
+  const steps = (GREEN ? [] : blocks.slice()).concat(overall ? [overall] : []);
+  if (GREEN) blocks.forEach(b=>{ b.classList.add('spot'); b.querySelector('.step-num').textContent = '·'; });
+  const TOTAL = steps.length;
+  const pcount = document.getElementById('pcount'), pfill = document.getElementById('pfill'), vchip = document.getElementById('vchip');
+  const finalEl = document.getElementById('final');
+  const verdicts = new Array(TOTAL).fill(null);
+  const firstOpen = () => { const i = verdicts.findIndex(v => !v); return i === -1 ? TOTAL : i; };
+
+  const BLOCK_V = {pass:'PASS', fix:'FIX', reject:'REJECT'};
+  const OVERALL_V = {
+    pass:   {word:'SHIP',   next:'the agent applies any comments above and hands you the Markdown file. Make your final inline edits there and say done. The agent then publishes the file as you left it and marks the task done.'},
+    fix:    {word:'REVISE', next:'the agent revises the blocks marked FIX or REJECT and sends round ' + (ROUND + 1) + '.'},
+    reject: {word:'REWORK', next:'the agent rewrites the hand-off with the operator, then drafts again from round 1.'}
+  };
+
+  steps.forEach((step,i)=>{
+    const isOverall = step.dataset.kind === 'overall';
+    const gate = el('div','gate'), inner = el('div','gate-in');
+    inner.appendChild(el('div','gate-q', isOverall ? 'Your overall verdict' : 'Your verdict on this block'));
+    const btns = el('div','gate-btns');
+    if (isOverall) {
+      btns.appendChild(btn('✓ Ship it','pass',()=>decide(i,'pass')));
+      btns.appendChild(btn('✎ Revise the marked blocks','fix',()=>decide(i,'fix')));
+      btns.appendChild(btn('✕ Rework from the hand-off','reject',()=>decide(i,'reject')));
+    } else {
+      btns.appendChild(btn('✓ Pass','pass',()=>decide(i,'pass')));
+      btns.appendChild(btn('✎ Fix','fix',()=>decide(i,'fix')));
+      btns.appendChild(btn('✕ Reject','reject',()=>decide(i,'reject')));
+    }
+    inner.appendChild(btns);
+    const hint = el('div','gate-hint','Write a comment or your own wording first, so the agent knows what to change.');
+    inner.appendChild(hint); step._hint = hint;
+    gate.appendChild(inner); step.appendChild(gate);
+    step.querySelector('.step-head').addEventListener('click',()=>{ if (verdicts[i]) reopen(i); });
+  });
+
+  function el(tag,cls,text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function btn(label,cls,fn){ const b = el('button','gbtn ' + cls, label); b.addEventListener('click',fn); return b; }
+  const val = (step,sel) => { const t = step.querySelector(sel); return t && t.value.trim() ? t.value.trim() : ''; };
+  const ind = s => s.split('\n').join('\n      ');
+
+  function decide(i,outcome,label,carried){
+    if (!carried && i !== firstOpen()) return;
+    const s = steps[i];
+    if (!carried && s.dataset.kind === 'block' && outcome !== 'pass') {
+      const c = s.querySelector('textarea[data-note="comment"]');
+      if (!val(s,'textarea[data-note="comment"]') && !val(s,'textarea[data-note="wording"]')) {
+        s._hint.classList.add('show'); if (c) { c.classList.add('need'); c.focus(); }
+        return;
+      }
+    }
+    s._hint.classList.remove('show');
+    s.querySelectorAll('textarea.need').forEach(t=>t.classList.remove('need'));
+    const word = s.dataset.kind === 'overall' ? OVERALL_V[outcome].word : BLOCK_V[outcome];
+    verdicts[i] = {outcome, label: label || word};
+    render();
+    if (verdicts.every(Boolean)) window.scrollTo({top: finalEl.getBoundingClientRect().top + scrollY - 80, behavior:'smooth'});
+  }
+  function reopen(i){
+    for (let j = i; j < TOTAL; j++) verdicts[j] = null;
+    render();
+  }
+
+  function blockTally(){
+    const t = {pass:0, fix:0, reject:0, open:0};
+    blocks.forEach(b=>{
+      const i = steps.indexOf(b), v = i === -1 ? null : verdicts[i];
+      if (v) t[v.outcome]++; else t.open++;
+    });
+    return t;
+  }
+
+  function renderOverall(){
+    if (!overall) return;
+    const t = blockTally();
+    const tally = document.getElementById('tally'), sug = document.getElementById('suggest'), rn = document.getElementById('roundnote');
+    tally.innerHTML = '';
+    if (GREEN) tally.appendChild(el('span','s', blocks.length + ' blocks · spot-check'));
+    else {
+      tally.appendChild(el('span','p', t.pass + ' pass'));
+      tally.appendChild(el('span','f', t.fix + ' fix'));
+      tally.appendChild(el('span','r', t.reject + ' reject'));
+    }
+    sug.textContent = GREEN ? 'Suggested: Ship, unless the spot-check found a problem.'
+      : (t.fix + t.reject === 0) ? 'Suggested: Ship. Every block passed.'
+      : 'Suggested: Revise. ' + (t.fix + t.reject) + ' blocks need changes. Choose Rework only if the brief itself was wrong.';
+    if (ROUND >= MAX_ROUNDS) {
+      rn.style.display = 'block';
+      rn.textContent = 'This is round ' + ROUND + ' of ' + MAX_ROUNDS + '. If you choose Revise or Rework, the agent opens a decision guide instead of a round ' + (ROUND + 1) + '.';
+    }
+  }
+
+  function render(){
+    const active = firstOpen();
+    steps.forEach((s,i)=>{
+      const v = verdicts[i];
+      s.classList.toggle('is-done', !!v);
+      s.classList.toggle('is-locked', !v && i > active);
+      const num = s.querySelector('.step-num');
+      num.className = 'step-num' + (v ? ' done-' + v.outcome : '');
+      num.textContent = !v ? (i+1) : v.outcome==='reject' ? '✕' : v.outcome==='fix' ? '✎' : '✓';
+      let chip = s.querySelector('.done-chip');
+      if (v) {
+        if (!chip) { chip = el('span','done-chip'); s.querySelector('.step-head').appendChild(chip); }
+        chip.className = 'done-chip ' + v.outcome;
+        chip.textContent = v.label;
+      } else if (chip) chip.remove();
+    });
+    renderOverall();
+    const done = verdicts.filter(Boolean).length;
+    const ov = overall ? verdicts[steps.indexOf(overall)] : null;
+    pcount.textContent = done === TOTAL ? 'All ' + TOTAL + ' reviewed' : (steps[active] === overall ? 'Overall verdict' : 'Block ' + Math.min(active+1,TOTAL) + ' of ' + (TOTAL - 1));
+    pfill.style.width = (TOTAL ? done/TOTAL*100 : 0) + '%';
+    vchip.className = 'vchip' + (ov ? (ov.outcome==='pass' ? ' pass' : ov.outcome==='fix' ? ' defer' : ' fail') : '');
+    vchip.textContent = ov ? OVERALL_V[ov.outcome].word : 'In progress';
+    renderFinal(done === TOTAL && TOTAL > 0, ov);
+  }
+
+  function renderFinal(all, ov){
+    if (!all || !ov) { finalEl.style.display = 'none'; return; }
+    const L = ['WRITTEN WORK REVIEW, ' + WALK_LABEL];
+    L.push('Review level: ' + LEVELS[level].name.toUpperCase() + ' · Round ' + ROUND + ' of ' + MAX_ROUNDS, '');
+    L.push(GREEN ? 'BLOCKS (spot-check, no verdicts)' : 'BLOCKS');
+    const changes = [];
+    blocks.forEach((b,k)=>{
+      const title = b.querySelector('.step-title').textContent.trim();
+      const i = steps.indexOf(b), v = i === -1 ? null : verdicts[i];
+      const c = val(b,'textarea[data-note="comment"]'), w = val(b,'textarea[data-note="wording"]');
+      L.push((k+1) + '. ' + title + (v ? ', ' + BLOCK_V[v.outcome] : ''));
+      if ((v && v.outcome !== 'pass') || (!v && (c || w))) {
+        const lines = ['  - ' + title.split(' · ')[0] + (v ? ' (' + BLOCK_V[v.outcome] + ')' : '')];
+        if (c) lines.push('      Comment: ' + ind(c));
+        if (w) lines.push('      Operator wording (use word for word): ' + ind(w));
+        changes.push(lines.join('\n'));
+      }
+    });
+    L.push('', 'CHANGES FOR THE NEXT DRAFT', ...(changes.length ? changes : ['  - none']));
+    const on = val(overall,'.step-body textarea.notes');
+    L.push('', 'OVERALL: ' + OVERALL_V[ov.outcome].word);
+    if (on) L.push('    ' + ind(on));
+    const escalate = ov.outcome !== 'pass' && ROUND >= MAX_ROUNDS;
+    L.push('NEXT: ' + (escalate ? 'ESCALATE. The round limit (' + MAX_ROUNDS + ') is reached. The agent opens a decision guide instead of another round.' : OVERALL_V[ov.outcome].next));
+    const out = L.join('\n');
+    finalEl.className = ov.outcome === 'pass' ? '' : ov.outcome === 'fix' ? 'revise' : 'rework';
+    finalEl.style.display = 'block';
+    finalEl.innerHTML = '<h2>' + (ov.outcome==='pass' ? '✓ Ready to ship' : ov.outcome==='fix' ? '✎ Revise' : '✕ Rework') + '</h2>' +
+      '<div class="summary">Copy this and paste it back in chat. Your comments and your own wording are grouped under the changes for the next draft.</div>' +
+      '<pre><button class="copy-btn">Copy</button><span class="out"></span></pre>' +
+      '<div class="final-actions"><button class="fa-reopen">← Re-open the overall verdict</button><button class="fa-restart">↻ Start over</button></div>';
+    finalEl.querySelector('.out').textContent = out;
+    const cb = finalEl.querySelector('.copy-btn');
+    cb.addEventListener('click',()=>navigator.clipboard?.writeText(out).then(()=>{ cb.textContent='Copied ✓'; setTimeout(()=>cb.textContent='Copy',1400); }));
+    finalEl.querySelector('.fa-reopen').addEventListener('click',()=>reopen(TOTAL-1));
+    finalEl.querySelector('.fa-restart').addEventListener('click',()=>{ verdicts.fill(null); render(); });
+  }
+
+  render();
+  
+  const PRE = {pass:'PASS (carried over)', fix:'FIX (carried over)', reject:'REJECT (carried over)'};
+  for (let i = 0; i < TOTAL; i++) {
+    const p = steps[i].dataset.prefill; if (!p || !PRE[p]) break;
+    decide(i, p, steps[i].dataset.prefillLabel || PRE[p], true);
+  }
+})();
+</script>
+</body>
+</html>

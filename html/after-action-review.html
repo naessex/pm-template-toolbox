@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>After-action review: {{SUBJECT}}</title>
+<style>
+  
+  :root{
+    --ink:#1a1a1a; --bg:#f9f9f7; --card:#ffffff; --border:#e2e2dd;
+    --accent:#4a3aff; --accent-soft:#ece9ff;
+    --pass:#1d7a3a; --pass-bg:#e6f5eb; --pass-bd:#a7d5b7;
+    --warn:#b45309; --warn-bg:#fef3c7; --warn-bd:#fcd96b;
+    --fail:#b91c1c; --fail-bg:#fee2e2; --fail-bd:#f5a3a3;
+    --crit:#7f1d1d; --crit-bg:#fbd5d5;
+    --muted:#6b7280; --code-bg:#0f1320; --code-ink:#e8ecff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding:0 0 90px}
+  .wrap{max-width:940px;margin:0 auto;padding:34px 22px}
+  h1{font-size:1.55rem;font-weight:800;letter-spacing:-.01em}
+  h3{font-size:1rem;font-weight:800;margin:0 0 8px}
+  .subtitle{color:var(--muted);font-size:.92rem;margin:4px 0 22px}
+  p{margin:0 0 10px}
+  code{background:#eef0f4;border:1px solid #e0e2e8;padding:1px 6px;border-radius:4px;font-family:'Courier New',monospace;font-size:.85em}
+  .meta-table{width:100%;border-collapse:collapse;font-size:.88rem;margin:8px 0 22px;background:var(--card);border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+  .meta-table td{padding:8px 12px;border-bottom:1px solid var(--border)}
+  .meta-table tr:last-child td{border-bottom:none}
+  .meta-table td:first-child{font-weight:700;width:160px;background:#f4f4f0}
+  .jargon-badge{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+  .jdot{width:9px;height:9px;border-radius:50%;background:var(--pass)}
+  .jdot.med{background:var(--warn)} .jdot.high{background:var(--fail)}
+  details.gloss{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:2px 18px;margin:0 0 26px}
+  details.gloss summary{cursor:pointer;font-weight:800;padding:12px 0;font-size:.92rem;list-style:none;display:flex;align-items:center;gap:9px}
+  details.gloss summary::-webkit-details-marker{display:none}
+  details.gloss summary::before{content:"\25B8";color:var(--accent);transition:transform .2s}
+  details.gloss[open] summary::before{transform:rotate(90deg)}
+  details.gloss dl{display:grid;grid-template-columns:190px 1fr;gap:7px 16px;padding:4px 0 16px}
+  details.gloss dt{font-weight:800;color:var(--accent);font-size:.85rem}
+  details.gloss dd{font-size:.87rem}
+  .bluf{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:16px 20px;margin-bottom:30px}
+  .bluf .tag{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);display:block;margin-bottom:5px}
+  .bluf .verdict{font-size:1.08rem;font-weight:700}
+  section.block{margin:0 0 34px}
+  .sec-head{font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .sec-head .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;background:var(--accent-soft);color:var(--accent);flex-shrink:0}
+  .note{font-size:.87rem;color:var(--muted);margin:12px 0 0}
+  .note b{color:var(--ink)}
+  table.grid{border-collapse:collapse;width:100%;font-size:.86rem;margin:2px 0}
+  table.grid th,table.grid td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+  table.grid th{background:#eef2f7;font-size:.75rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+  table.grid td.k{font-weight:800;width:160px;background:#fafaf8}
+  table.grid tr.total td{background:#f4f4f0;font-weight:800;border-top:2px solid var(--border)}
+  .panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:14px 16px}
+  .panel .pt{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:2px}
+  .panel .pq{font-size:.83rem;color:var(--muted);margin-bottom:8px}
+  .panel .pa{font-size:.9rem;min-height:44px}
+  .panel .pe{font-size:.76rem;color:var(--fail);margin-top:9px;padding-top:8px;border-top:1px dashed var(--border)}
+  .panel .pe b{font-weight:800}
+  .callout{border-radius:8px;padding:12px 15px;margin:14px 0;font-size:.89rem;border:1px solid}
+  .callout.good{background:var(--pass-bg);border-color:var(--pass-bd)}
+  .callout.warn{background:var(--warn-bg);border-color:var(--warn-bd)}
+  .callout.bad{background:var(--fail-bg);border-color:var(--fail-bd)}
+  .callout.info{background:var(--accent-soft);border-color:#c9c2ff}
+  .callout b{font-weight:800}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .chip{font-size:.78rem;font-weight:700;padding:5px 11px;border-radius:99px;border:1px solid var(--border);background:#f4f4f0}
+  .chip.rc{background:var(--pass-bg);color:var(--pass);border-color:var(--pass-bd)}
+  .chip.ic{background:var(--fail-bg);color:var(--fail);border-color:var(--fail-bd)}
+  .chip.ri{background:#e7eefb;color:#1e40af;border-color:#bcd0f0}
+  .chip.ii{background:#eee;color:var(--muted)}
+  .handback{background:#e3f3f6;border:1px solid #b6e0e8;border-left:4px solid #0b7285;border-radius:8px;padding:13px 16px;margin:16px 0 2px;font-size:.9rem}
+  .handback b{color:#0b7285}
+  pre{background:var(--code-bg);color:var(--code-ink);padding:14px 16px;border-radius:7px;overflow-x:auto;margin:8px 0;font-family:'Courier New',monospace;font-size:.82rem;line-height:1.55;white-space:pre-wrap}
+  footer{max-width:940px;margin:40px auto 0;padding:16px 22px 0;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border)}
+  @media print{body{background:#fff}.wrap{max-width:none}details.gloss{border:none}}
+
+  
+  details.gloss table.acro{width:100%;border-collapse:collapse;font-size:.85rem;margin:2px 0 14px}
+  details.gloss table.acro td{border-bottom:1px solid var(--border);padding:6px 8px;vertical-align:top}
+  details.gloss table.acro tr:last-child td{border-bottom:none}
+  details.gloss table.acro td.a{font-weight:800;color:var(--accent);width:120px;white-space:nowrap}
+  details.gloss table.acro td.f{width:230px;font-weight:600}
+  
+  .tree{--line:#c9c9c2;font-size:.85rem;margin:6px 0 4px}
+  .tree ul{list-style:none;padding-left:22px;margin:0;position:relative}
+  .tree > ul{padding-left:0}
+  .tree ul ul::before{content:"";position:absolute;left:8px;top:0;bottom:14px;border-left:2px solid var(--line)}
+  .tree li{position:relative;padding:4px 0 4px 0;margin:2px 0}
+  .tree ul ul > li::before{content:"";position:absolute;left:-14px;top:17px;width:14px;border-top:2px solid var(--line)}
+  .tree .node{display:inline-block;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:6px 11px}
+  .tree .node.root{background:var(--accent-soft);border-color:#c9c2ff;font-weight:800}
+  .tree .node.know{background:#e7eefb;border-color:#bcd0f0}
+  .tree .node.skill{background:var(--warn-bg);border-color:var(--warn-bd)}
+  .tree .node.want{background:#f3e8ff;border-color:#dcc6f5}
+  .tree .node.fear{background:var(--fail-bg);border-color:var(--fail-bd)}
+  .tree .tag{display:inline-block;font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-right:6px}
+  .tree .m{display:block;font-size:.76rem;color:var(--muted);margin-top:2px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:.78rem;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:13px;height:13px;border-radius:3px;border:1px solid rgba(0,0,0,.08)}
+  
+  .journey{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:15px 18px;margin:10px 0;font-size:.95rem;line-height:1.75}
+  .journey b{color:var(--accent)}
+  .journey .slot{background:#f2f0ff;border-bottom:1.5px solid var(--accent);padding:1px 6px;border-radius:3px}
+</style>
+
+<style>
+  table.funnel td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+  table.funnel td.rate{text-align:right;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700;background:#f7f6ff}
+  table.funnel td.blank{color:var(--muted)}
+  .readme{background:var(--card);border:1px dashed var(--border);border-radius:8px;padding:12px 16px;margin:0 0 22px;font-size:.87rem}
+  .readme b{color:var(--accent)}
+  
+  @media (max-width:640px){table.grid{display:block;overflow-x:auto}.wrap{padding:24px 16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>After-action review: {{SUBJECT}}</h1>
+  <p class="subtitle">{{SUBTITLE :  one sentence: what finished, or what was learned}}</p>
+
+  <div class="readme"><b>When to use this:</b> after a one-off event, a week, a project, a
+    conversation that went wrong, or a near miss. For the weekly funnel review, use
+    <code>after-action-review-weekly-funnel.html</code>.</div>
+
+  <table class="meta-table">
+    <tr><td>Event type</td><td>{{one-off event &middot; weekly review &middot; conversation that went wrong &middot; project or phase finished &middot; near miss &middot; something learned}}</td></tr>
+    <tr><td>What it covers</td><td>{{the event, the week, or the conversation: with dates}}</td></tr>
+    <tr><td>Who was involved</td><td>{{roles, not names: for a conversation, a role for everyone in the room}}</td></tr>
+    <tr><td>Written by</td><td>{{who}} &middot; {{DATE}}</td></tr>
+  </table>
+  <details class="gloss">
+    <summary>📖 Glossary: every acronym and term on this page, spelled out</summary>
+    <table class="acro">
+      <tr><td class="a"><b>Short</b></td><td class="f"><b>Stands for</b></td><td><b>What it means here</b></td></tr>
+      <tr><td class="a">AAR</td><td class="f">After-Action Review</td><td>This page. What was supposed to happen, what happened, why the difference, and what changes.</td></tr>
+      <tr><td class="a">Headline</td><td class="f">The one lesson</td><td>The one sentence a reader needs if they read nothing else.</td></tr>
+      <tr><td class="a">RCA</td><td class="f">Root Cause Analysis</td><td>Asking why repeatedly until you reach a cause you can actually change. Usually four or five times.</td></tr>
+      <tr><td class="a">Start, Stop, Continue, Increase, Decrease</td><td class="f">-</td><td>The five ways a lesson changes the next run: something new, something dropped, something kept on purpose, more of something, less of something.</td></tr>
+      <tr><td class="a">Near miss</td><td class="f">-</td><td>Something that almost went wrong and did not. It carries the same lesson as a failure and costs nothing.</td></tr>
+      <tr><td class="a">WSJF</td><td class="f">Weighted Shortest Job First</td><td>A priority score: the value of doing it, divided by how long it takes. High score goes first.</td></tr>
+      
+    </table>
+    <p class="note" style="margin-top:0"><b>Add a row for any term you had to look up.</b></p>
+  </details>
+
+  <div class="bluf">
+    <span class="tag">Headline: the one lesson</span>
+    <div class="verdict">{{If only one sentence survives from this page, make it this one. Write it last, and put it first.}}</div>
+  </div>
+
+  <div class="callout warn">
+    <b>This is about the system, not the person.</b> &quot;The step was ambiguous&quot; is a
+    finding. &quot;I was careless&quot; is not, because nothing follows from it. If a finding cannot
+    become a change to a process, a template, a skill, or a schedule, keep asking why.
+
+    <p style="margin:8px 0 0">The same rule covers everyone in the room. Describe what each person
+    said or did, never who they are.</p>
+  </div>
+
+  
+  <section class="block">
+    <div class="sec-head"><span class="n">1</span> What was supposed to happen?</div>
+    <p class="note" style="margin-top:0;margin-bottom:10px">From the original plan, not from
+      memory. Quote the plan, the agenda, the goal you wrote down, or the outcome you wanted from the
+      conversation. Memory edits the plan to match the outcome, and it does it without telling you.</p>
+    <table class="grid">
+      <tr><td class="k">The intent</td><td>{{purpose, key tasks, and end state, as written at the time}}</td></tr>
+      <tr><td class="k">Source</td><td>{{path to the plan, with a date: or &quot;not written down&quot;, which is itself a finding}}</td></tr>
+      <tr><td class="k">Success looked like</td><td>{{the stated end state, as a metric where one exists}}</td></tr>
+      <tr><td class="k">Target metrics</td><td>{{each metric, its definition, and its target: or &quot;none set&quot;}}</td></tr>
+      <tr><td class="k">Expected by</td><td>{{the date in the plan}}</td></tr>
+    </table>
+  </section>
+
+  
+  <section class="block">
+    <div class="sec-head"><span class="n">2</span> What actually happened?</div>
+    <p class="note" style="margin-top:0;margin-bottom:10px">What a camera would have recorded.
+      Facts with timestamps. No verdicts yet, and no explanations yet. For a conversation, write
+      what was said, as close to verbatim as you can, and keep names out.</p>
+    <table class="grid">
+      <tr><th style="width:120px">When</th><th>What happened</th><th style="width:170px">Evidence</th></tr>
+      <tr><td>{{date or time}}</td><td>{{the fact}}</td><td>{{path, log line, screenshot, message}}</td></tr>
+      <tr><td>{{date}}</td><td>{{the fact}}</td><td>{{evidence}}</td></tr>
+      <tr><td>{{date}}</td><td>{{the fact}}</td><td>{{evidence}}</td></tr>
+    </table>
+    <table class="grid" style="margin-top:12px">
+      <tr><td class="k">Actual end state</td><td>{{what is true now}}</td></tr>
+      <tr><td class="k">Actual date</td><td>{{when it finished, or that it did not}}</td></tr>
+      <tr><td class="k">Actual cost</td><td>{{hours, money, and anything else spent}}</td></tr>
+    </table>
+
+    <h3 style="margin-top:20px">Evidence and metrics</h3>
+    <p class="note" style="margin-top:0;margin-bottom:10px">Every metric gets a definition and a
+      source, so next time it is read the same way. A blank cell is honest. A guessed value is not.</p>
+    <table class="grid">
+      <tr><th>Metric</th><th>Definition (what counts)</th><th style="width:110px">Target</th><th style="width:110px">Actual</th><th style="width:160px">Source</th></tr>
+      <tr><td>{{metric}}</td><td>{{define it}}</td><td>{{target}}</td><td>{{actual}}</td><td>{{where it was read}}</td></tr>
+      <tr><td>{{metric}}</td><td>{{define it}}</td><td>{{target}}</td><td>{{actual}}</td><td>{{source}}</td></tr>
+    </table>
+  </section>
+
+  
+  <section class="block">
+    <div class="sec-head"><span class="n">3</span> Why was there a gap?</div>
+    <div class="callout info"><b>This is where the work is.</b> Stop at the first answer and you
+      get a symptom. Keep asking why until you reach something you can actually change. Four or
+      five whys is normal, and the last one is usually about a process rather than a person.</div>
+
+    <table class="grid">
+      <tr><th style="width:170px">The gap</th><th>Why did that happen?</th><th>And why did <i>that</i> happen?</th><th>Root cause: changeable</th></tr>
+      <tr><td>{{gap between 1 and 2}}</td><td>{{why}}</td><td>{{why}}</td><td>{{the thing you can change}}</td></tr>
+      <tr><td>{{gap}}</td><td>{{why}}</td><td>{{why}}</td><td>{{root cause}}</td></tr>
+    </table>
+
+    <h3 style="margin-top:20px">Which resistance was actually holding?</h3>
+    <p class="note" style="margin-top:0;margin-bottom:10px">If anything stalled, name it. This is
+      what makes the next forecast better.</p>
+    <table class="grid">
+      <tr><th style="width:150px">What stalled</th><th style="width:140px">Resistance</th><th>What we served</th><th>Did it work?</th></tr>
+      <tr><td>{{the task}}</td><td>{{Uncertainty / Doubt / Difficulty / Fear / Want}}</td><td>{{the reducer we actually gave}}</td><td>{{yes / no, and why}}</td></tr>
+    </table>
+
+    <h3 style="margin-top:20px">What did we not know that we needed to know?</h3>
+    <table class="grid">
+      <tr><th>What we had to learn mid-flight</th><th>What it cost</th><th>Could it have been forecast?</th></tr>
+      <tr><td>{{the concept}}</td><td>{{hours lost}}</td><td>{{yes or no, and from what signal}}</td></tr>
+    </table>
+  </section>
+
+  
+  <section class="block">
+    <div class="sec-head"><span class="n">4</span> What can we do better next time?</div>
+    <div class="callout good"><b>Half the value of a review is knowing which parts not to touch.</b>
+      Continue names what worked, so the next run does not change it. Every other row is one change per root cause from section 3.</div>
+    <table class="grid">
+      <tr><th style="width:110px"></th><th>What</th><th style="width:150px">Root cause it answers</th><th>How we will know it worked</th></tr>
+      <tr><td><b>Start</b></td><td>{{something new to do}}</td><td>{{from section 3}}</td><td>{{the observable result}}</td></tr>
+      <tr><td><b>Stop</b></td><td>{{something to drop}}</td><td>{{from section 3}}</td><td>{{the observable result}}</td></tr>
+      <tr><td><b>Continue</b></td><td>{{something that worked, and why it worked}}</td><td>{{the mechanism, not the luck}}</td><td>{{where it should be reused}}</td></tr>
+      <tr><td><b>Increase</b></td><td>{{something to do more of}}</td><td>{{from section 3}}</td><td>{{the observable result}}</td></tr>
+      <tr><td><b>Decrease</b></td><td>{{something to do less of}}</td><td>{{from section 3}}</td><td>{{the observable result}}</td></tr>
+    </table>
+  </section>
+
+  
+  <section class="block">
+    <div class="sec-head"><span class="n">5</span> Next actions: owner and date on every row</div>
+    <div class="callout info"><b>Process is not the deliverable.</b> A review exists to change the
+      next run, not to record the last one. A page that is filled correctly and produces no action
+      has failed.</div>
+    <table class="grid">
+      <tr>
+        <th>Action</th><th style="width:110px">Owner</th><th>Purpose (why, two levels up)</th>
+        <th>Done when</th><th style="width:100px">By when</th><th style="width:110px">Action value</th>
+      </tr>
+      <tr>
+        <td>{{action: imperative verb first}}</td><td>{{who}}</td>
+        <td>{{why this matters above the action}}</td>
+        <td>{{the observable end state}}</td><td>{{DATE}}</td>
+        <td>{{quick win &middot; big bet &middot; fill-in &middot; money pit}}</td>
+      </tr>
+      <tr>
+        <td>{{action}}</td><td>{{who}}</td><td>{{why}}</td>
+        <td>{{done when}}</td><td>{{DATE}}</td><td>{{action value}}</td>
+      </tr>
+    </table>
+    <p class="note"><b>Action value is mandatory on every row.</b> It is the impact-by-effort
+      quadrant: quick win (high impact, low effort), big bet (high, high), fill-in (low, low), money
+      pit (low impact, high effort: park it and say so).</p>
+  </section>
+
+  
+  <section class="block">
+    <div class="sec-head"><span class="n">6</span> Route every lesson: the loop closes here</div>
+    <div class="callout warn"><b>An after-action review that ends in this file has failed.</b> Every
+      lesson goes somewhere that will carry it into the next run. An unrouted lesson is re-learned at
+      full price.</div>
+    <table class="grid">
+      <tr><th>Lesson</th><th style="width:240px">Goes to</th><th>Done when</th></tr>
+      <tr><td>{{lesson}}</td><td>{{a decision log, playbook, or status page: name the file}}</td><td>{{updated and dated}}</td></tr>
+      <tr><td>{{lesson}}</td><td>{{a walkthrough or template: fix the ambiguous step}}</td><td>{{the step is rewritten}}</td></tr>
+      <tr><td>{{lesson}}</td><td>{{a tracker task: for any action in section 5}}</td><td>{{the task exists}}</td></tr>
+    </table>
+  </section>
+
+  <div class="handback">
+    <b>&#8617; Hand back:</b> paste this line to the agent: <code>AAR general {{DATE}}: lesson = {{the Headline}} &middot; update first = {{file}}</code>. The agent makes that change and shows you the diff.
+  </div>
+</div>
+
+<footer>
+  {{TITLE}} &bull; General after-action review (AAR) &bull; mirror the actions to {{TRACKER}} &bull; log it in the current SITREP
+</footer>
+</body>
+</html>

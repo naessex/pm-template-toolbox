@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simple Test Card</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --ink2:#3d3d3a; --bg:#f9f9f7; --card:#ffffff; --border:#e2e2dd; --soft:#f4f4f0;
+    --accent:#4a3aff; --accent-soft:#ece9ff;
+    --pass:#1d7a3a; --pass-bg:#e6f5eb; --warn:#b45309; --warn-bg:#fef3c7; --fail:#b91c1c; --fail-bg:#fee2e2;
+    --muted:#6b7280; --field:#fffdf8; --mono:ui-monospace,Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ink:#e9e9e4; --ink2:#c4c4be; --bg:#141414; --card:#1e1e1e; --border:#333330; --soft:#262624;
+      --accent:#9d92ff; --accent-soft:#2a2547;
+      --pass:#6ede93; --pass-bg:#12301d; --warn:#f5c451; --warn-bg:#3a2a08; --fail:#ff8f8f; --fail-bg:#3a1414;
+      --muted:#9aa0aa; --field:#1a1916;
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding-bottom:80px}
+  .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border)}
+  .bar-in{max-width:760px;margin:0 auto;padding:10px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .pcount{font-size:.82rem;font-weight:700;color:var(--muted)}
+  .pbar{flex:1;min-width:140px;height:8px;background:var(--border);border-radius:99px;overflow:hidden}
+  .pbar span{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+  .chip{font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--warn-bg);color:var(--warn)}
+  .chip.ok{background:var(--pass-bg);color:var(--pass)}
+  .wrap{max-width:760px;margin:0 auto;padding:26px 20px}
+  h1{font-size:1.5rem;font-weight:800}
+  .sub{color:var(--muted);margin:2px 0 14px}
+  button{font-family:inherit;cursor:pointer}
+  .ghost{background:none;border:1px solid var(--border);color:var(--ink2);border-radius:8px;padding:6px 12px;font-size:.85rem;font-weight:600}
+  .primary{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:.88rem;font-weight:800}
+  .draftbar{background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+  .draftbar p{font-size:.9rem;margin-bottom:8px}
+  .draftbar .src{font-size:.8rem;color:var(--muted);font-family:var(--mono)}
+  .tools{display:flex;gap:8px;flex-wrap:wrap}
+  .step{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+  .step.after{border-style:dashed}
+  .sh{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .sn{font-family:var(--mono);font-size:.75rem;font-weight:800;color:var(--accent)}
+  .st{font-size:1.1rem;font-weight:800}
+  .when{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .sh .acc{margin-left:auto;font-size:.78rem;padding:4px 10px}
+  .why{font-size:.84rem;color:var(--ink2);background:var(--soft);border-radius:8px;padding:7px 11px;margin:-2px 0 10px}
+  .why b{color:var(--accent)}
+  .adlib{font-size:1.08rem;line-height:2.3}
+  .adlib input{font:inherit;font-size:1rem;border:none;border-bottom:2px solid var(--accent);background:var(--field);color:var(--ink);padding:2px 6px;border-radius:4px 4px 0 0;min-width:90px}
+  .adlib input.wide{width:min(100%,360px)}
+  .adlib input.num{width:80px;text-align:center}
+  .adlib input.is-draft{background:var(--accent-soft);border-bottom-style:dashed;font-style:italic}
+  .legend{font-size:.8rem;color:var(--muted);margin:0 0 12px}
+  .legend i{background:var(--accent-soft);border-bottom:2px dashed var(--accent);padding:0 5px;font-style:italic}
+  .hint{font-size:.85rem;color:var(--muted);margin-top:8px}
+  .check{margin-top:10px;font-size:.86rem;background:var(--soft);border-radius:8px;padding:8px 12px}
+  .check b{color:var(--ink2)}
+  table.ladder{width:100%;border-collapse:collapse;margin-top:6px;font-size:.92rem}
+  .ladder th,.ladder td{border-bottom:1px solid var(--border);padding:7px 8px;text-align:left}
+  .ladder th{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .ladder tr.hit td{background:var(--accent-soft);font-weight:700}
+  .score{display:inline-block;min-width:26px;text-align:center;font-weight:800;border-radius:6px;padding:0 6px;background:var(--soft)}
+  .result{margin-top:12px;font-size:1rem;font-weight:700}
+  details.gloss{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:2px 16px;margin:4px 0 14px}
+  details.gloss summary{cursor:pointer;font-weight:800;padding:10px 0}
+  details.gloss table{width:100%;border-collapse:collapse;font-size:.86rem;margin-bottom:12px}
+  details.gloss td,details.gloss th{border-bottom:1px solid var(--border);padding:6px;text-align:left;vertical-align:top}
+  .compile{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  #compile:disabled{opacity:.45;cursor:not-allowed}
+  #outwrap{display:none;margin-top:14px}
+  .outbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  pre#out{background:#0f1320;color:#e8ecff;border-radius:8px;padding:14px;font-family:var(--mono);font-size:.82rem;white-space:pre-wrap}
+  footer{max-width:760px;margin:0 auto;padding:0 20px;color:var(--muted);font-size:.8rem}
+  @media (max-width:520px){ .adlib{font-size:1rem} .sh .acc{margin-left:0} }
+</style>
+</head>
+<body>
+<div class="bar"><div class="bar-in">
+  <span class="pcount" id="pcount">0 of 3 steps written</span>
+  <div class="pbar"><span id="pfill"></span></div>
+  <span class="chip" id="ready">Not ready to run</span>
+</div></div>
+
+<div class="wrap">
+  <h1 id="h1">🧪 Simple Test Card</h1>
+  <p class="sub">If I do X, does Y happen? Write steps 1 to 3 before you start. Fill step 4 after the test runs.</p>
+
+  <div class="draftbar" id="draftbar">
+    <p><b>✨ the agent filled this card from your notes.</b> Accept the whole draft, accept one step, or type over any blank. A blank that is still the agent's draft looks like <i style="background:var(--card);padding:0 5px">this</i>.</p>
+    <p class="src" id="src"></p>
+    <div class="tools">
+      <button class="primary" type="button" id="acceptAll">Accept the whole draft</button>
+      <button class="ghost" type="button" id="restore">Restore the agent's draft</button>
+      <button class="ghost" type="button" id="clear">Clear the card</button>
+    </div>
+  </div>
+  <p class="legend">Draft blank: <i>dashed and italic</i>. Accepted or typed by you: solid.</p>
+
+  <details class="gloss">
+    <summary>📖 Glossary</summary>
+    <table>
+      <tr><th>Term</th><th>What it means here</th></tr>
+      <tr><td><b>X</b></td><td>The action you take. You must be able to do it and count it.</td></tr>
+      <tr><td><b>Y</b></td><td>The event you expect after each action. Each time, it either happens or it does not.</td></tr>
+      <tr><td><b>N</b></td><td>How many times you do X.</td></tr>
+      <tr><td><b>D</b></td><td>How long the test runs, such as "seven days".</td></tr>
+      <tr><td><b>Score</b></td><td>A number from 1 to 4 that says how likely your belief is true. It comes from the share of tries where Y happened.</td></tr>
+      <tr><td><b>Quartile</b></td><td>One of four steps. The score uses four steps and has no neutral middle.</td></tr>
+      <tr><td><b>Draft</b></td><td>A blank that the agent filled from your notes and that you have not yet accepted or changed.</td></tr>
+    </table>
+  </details>
+
+  <section class="step" data-step="1">
+    <div class="sh"><span class="sn">1</span><span class="st">Hypothesis</span><span class="when">Before the test</span><button class="ghost acc" type="button" data-accept="1">Accept this step</button></div>
+    <div class="why" id="why1"></div>
+    <div class="adlib">I believe that if I <input class="wide" id="x" data-step="1" placeholder="do X (an action)">,
+      then <input class="wide" id="y" data-step="1" placeholder="Y (an event)"> will happen.</div>
+    <div class="adlib">Before the test, I am <input class="num" id="prior" data-step="1" placeholder="50" inputmode="numeric">% sure that this is true. <span class="hint">(optional)</span></div>
+    <div class="check"><b>Make it specific.</b> "I lack confidence" is too vague to test. Name the action you take and the event you can see. After each try, can you tell whether Y happened? If not, narrow X or Y.</div>
+  </section>
+
+  <section class="step" data-step="2">
+    <div class="sh"><span class="sn">2</span><span class="st">Experiment</span><span class="when">Before the test</span><button class="ghost acc" type="button" data-accept="2">Accept this step</button></div>
+    <div class="why" id="why2"></div>
+    <div class="adlib">To test this, I will <span id="xecho" style="font-weight:700">do X</span>
+      <input class="num" id="n" data-step="2" placeholder="N" inputmode="numeric"> times over <input id="d" data-step="2" placeholder="D, such as 7 days">.</div>
+    <div class="adlib">Each time, I will count Y as happening when <input class="wide" id="how" data-step="2" placeholder="how I can tell, such as a thumbs-down">.</div>
+  </section>
+
+  <section class="step" data-step="3">
+    <div class="sh"><span class="sn">3</span><span class="st">Conclusion</span><span class="when">Before the test</span><button class="ghost acc" type="button" data-accept="3">Accept this step</button></div>
+    <div class="why" id="why3"></div>
+    <p>If Y happens in this share of the tries, my belief scores this. The card fills in the counts from N.</p>
+    <table class="ladder" id="ladder">
+      <thead><tr><th>Score</th><th>Y happened in</th><th>Count out of N</th><th>My belief is</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="hint" id="cutnote"></p>
+    <div class="adlib">If I score 1 or 2, I will next try <input class="wide" id="next" data-step="3" placeholder="the change that could move me up one score">.</div>
+  </section>
+
+  <section class="step after" data-step="4">
+    <div class="sh"><span class="sn">4</span><span class="st">Result</span><span class="when">After the test</span></div>
+    <div class="adlib">Y happened <input class="num" id="hits" data-step="4" placeholder="0" inputmode="numeric"> times out of <span id="nEcho" style="font-weight:700">N</span>.</div>
+    <div class="result" id="verdict">Fill step 2 and the count above to see the score.</div>
+    <div class="adlib">What I will do next: <input class="wide" id="after" data-step="4" placeholder="keep, change X, or retest"></div>
+  </section>
+
+  <div class="compile">
+    <button class="primary" id="compile" type="button" disabled>Compile the card</button>
+    <span class="hint" id="chint">Your typing is saved in this browser.</span>
+  </div>
+  <div id="outwrap">
+    <div class="outbar"><b>Paste this back</b><button class="ghost" type="button" id="copy">Copy</button></div>
+    <pre id="out"></pre>
+  </div>
+</div>
+
+<footer>Simple Test Card · version 1 · November 3, 2026 · adapted from the Strategyzer Test Card (Bland and Osterwalder, <i>Testing Business Ideas</i>).</footer>
+
+<script>
+
+
+const TITLE  = "{{TITLE: the test in a few words}}";
+const SOURCE = "{{SOURCE: the note, transcript or brain dump this draft came from}}";
+
+
+const DRAFT = {
+  x:     "{{the action X}}",
+  y:     "{{the event Y}}",
+  prior: "{{how sure the operator sounded before the test, as a number, or empty}}",
+  n:     "{{N: a whole number}}",
+  d:     "{{D: the duration}}",
+  how:   "{{how to tell Y happened on one try}}",
+  next:  "{{the change to try if the score is 1 or 2}}"
+};
+
+
+const WHY = {
+  1: "{{why this hypothesis}}",
+  2: "{{why this N and D}}",
+  3: "{{why this next step}}"
+};
+
+
+const CUTS = [25, 50, 75];
+
+
+(function(){
+  "use strict";
+  const KEY = "simple-test-card:" + location.pathname;
+  const IDS = ["x","y","prior","n","d","how","next","hits","after"];
+  const DRAFTED = ["x","y","prior","n","d","how","next"];
+  const REQUIRED = { 1:["x","y"], 2:["n","d","how"], 3:[] };
+  const LABELS = ["Very likely false","Likely false","Likely true","Very likely true"];
+  const ANCH = [20,40,60,80];
+  const BANDS = [3,2,1,0].map(i => ({ s:i+1, lo: i===0 ? 0 : CUTS[i-1], hi: i===3 ? 100 : CUTS[i]-1, label:LABELS[i], anchor:ANCH[i] }));
+  const $ = id => document.getElementById(id);
+  const val = id => $(id).value.trim();
+  const isTok = s => /\{\{/.test(s || "");
+  const clean = s => isTok(s) ? "" : (s || "");
+  let state = {};   
+
+  function save(){ const o={v:{},s:state}; IDS.forEach(i=>o.v[i]=$(i).value); try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){} }
+  function paint(){ IDS.forEach(i => $(i).classList.toggle("is-draft", state[i]==="draft" && !!$(i).value)); }
+  function loadDraft(){ DRAFTED.forEach(i => { $(i).value = clean(DRAFT[i]); state[i] = $(i).value ? "draft" : "mine"; }); }
+  function load(){
+    let o=null; try{ o=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){}
+    if (o && o.v){ IDS.forEach(i=>{ if(o.v[i]!=null) $(i).value=o.v[i]; }); state=o.s||{}; }
+    else { loadDraft(); }
+  }
+  function accept(ids){ ids.forEach(i => { if (state[i]==="draft") state[i]="accepted"; }); }
+
+  function nVal(){ const n=parseInt(val("n"),10); return n>0 ? n : null; }
+  function band(pct){ return BANDS.find(b => pct >= b.lo) || BANDS[3]; }   
+  function countRange(b,n){
+    const lo = Math.ceil(b.lo/100*n), hi = b.s===4 ? n : Math.ceil((b.hi+1)/100*n)-1;
+    return lo>hi ? ", " : (lo===hi ? `${lo}` : `${lo} to ${hi}`);
+  }
+  function shareText(b){ return b.s===4 ? `${b.lo}% or more` : b.s===1 ? `under ${b.hi+1}%` : `${b.lo}% to ${b.hi}%`; }
+
+  function render(){
+    paint();
+    const n = nVal();
+    $("xecho").textContent = val("x") || "do X";
+    $("nEcho").textContent = n || "N";
+    const hits = parseInt(val("hits"),10);
+    const exact = (n && hits>=0 && hits<=n) ? hits/n*100 : null;
+    const pct = exact==null ? null : Math.round(exact);
+    const hit = exact==null ? null : band(exact);
+    $("ladder").querySelector("tbody").innerHTML = BANDS.map(b =>
+      `<tr class="${hit&&hit.s===b.s?'hit':''}"><td><span class="score">${b.s}</span></td>`+
+      `<td>${shareText(b)}</td>`+
+      `<td>${n?countRange(b,n):'set N'}</td><td>${b.label}</td></tr>`).join("");
+    $("verdict").textContent = pct==null
+      ? (val("hits") && n ? "The count must be between 0 and N." : "Fill step 2 and the count above to see the score.")
+      : `Y happened in ${pct}% of the tries. Score ${hit.s} of 4: my belief is ${hit.label.toLowerCase()}.`;
+
+    const written = s => REQUIRED[s].every(i => val(i));
+    const pending = DRAFTED.filter(i => state[i]==="draft" && val(i));
+    const s1 = written(1), s2 = written(2), s3 = s1 && s2;
+    const done = [s1,s2,s3].filter(Boolean).length;
+    const ok = done===3 && pending.length===0;
+    $("pcount").textContent = `${done} of 3 steps written` + (pending.length ? ` · ${pending.length} draft blank${pending.length>1?'s':''} to accept` : "");
+    $("pfill").style.width = (done/3*100)+"%";
+    $("ready").textContent = ok ? "Ready to run" : (done===3 ? "Accept or change the draft" : "Not ready to run");
+    $("ready").className = "chip" + (ok ? " ok" : "");
+    $("compile").disabled = !ok;
+    document.querySelectorAll("[data-accept]").forEach(b => {
+      const s = b.getAttribute("data-accept");
+      const left = DRAFTED.some(i => $(i).dataset.step===s && state[i]==="draft" && val(i));
+      b.style.display = left ? "" : "none";
+    });
+    $("draftbar").style.display = DRAFTED.some(i => clean(DRAFT[i])) ? "" : "none";
+    return { n, hits, pct, hit };
+  }
+
+  function tag(i){ return state[i]==="accepted" ? " [the agent's draft, accepted]" : ""; }
+  function compile(){
+    const r = render();
+    const L = ["SIMPLE TEST CARD, " + (clean(TITLE) || "untitled"), "Source: " + (clean(SOURCE) || "written from scratch"), ""];
+    L.push("1. Hypothesis: I believe that if I " + val("x") + ", then " + val("y") + " will happen." + tag("x") + tag("y"));
+    if (val("prior")) L.push("   Before the test I am " + val("prior") + "% sure this is true." + tag("prior"));
+    L.push("2. Experiment: I will " + val("x") + " " + r.n + " times over " + val("d") + "." + tag("n") + tag("d"));
+    L.push("   Y counts as happening when " + val("how") + "." + tag("how"));
+    L.push("3. Conclusion: score by the share of tries where Y happened (cut points " + CUTS.join(", ") + "):");
+    BANDS.forEach(b => L.push(`   ${b.s} = ${b.label} · ${shareText(b)} · ${countRange(b,r.n)} of ${r.n}`));
+    if (val("next")) L.push("   If I score 1 or 2, I will next try: " + val("next") + "." + tag("next"));
+    if (r.pct!=null) {
+      L.push("4. Result: Y happened " + r.hits + " of " + r.n + " times (" + r.pct + "%). Score " + r.hit.s + " of 4: " + r.hit.label + ".");
+      if (val("after")) L.push("   Next: " + val("after") + ".");
+    } else L.push("4. Result: not run yet.");
+    $("out").textContent = L.join("\n");
+    $("outwrap").style.display = "block";
+  }
+
+  
+  if (clean(TITLE)) { document.title = "Simple Test Card, " + TITLE; $("h1").textContent = "🧪 " + TITLE; }
+  $("src").textContent = clean(SOURCE) ? "Drafted from: " + SOURCE : "";
+  [1,2,3].forEach(s => { const w = clean(WHY[s]); $("why"+s).innerHTML = w ? "<b>Why this draft:</b> " + w.replace(/</g,"&lt;") : ""; $("why"+s).style.display = w ? "" : "none"; });
+  $("cutnote").textContent = `The four scores are equal quarters. The cut points are ${CUTS[0]}%, ${CUTS[1]}% and ${CUTS[2]}%.`;
+  IDS.forEach(i => $(i).addEventListener("input", () => { state[i]="mine"; save(); render(); }));
+  document.querySelectorAll("[data-accept]").forEach(b => b.onclick = () => {
+    const s = b.getAttribute("data-accept"); accept(DRAFTED.filter(i => $(i).dataset.step===s)); save(); render(); });
+  $("acceptAll").onclick = () => { accept(DRAFTED); save(); render(); };
+  $("restore").onclick = () => { loadDraft(); save(); render(); };
+  $("clear").onclick = () => { IDS.forEach(i => { $(i).value=""; state[i]="mine"; }); save(); render(); $("outwrap").style.display="none"; };
+  $("compile").onclick = compile;
+  $("copy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText($("out").textContent); $("copy").textContent="Copied"; setTimeout(()=>$("copy").textContent="Copy",1200); };
+  load(); render();
+})();
+</script>
+</body>
+</html>

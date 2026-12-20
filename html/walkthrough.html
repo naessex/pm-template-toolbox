@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Your Task: {{TITLE}}</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --bg:#f9f9f7; --card:#ffffff; --border:#e2e2dd;
+    --accent:#4a3aff; --accent-soft:#ece9ff;
+    --pass:#1d7a3a; --pass-bg:#e6f5eb; --pass-bd:#a7d5b7;
+    --warn:#b45309; --warn-bg:#fef3c7; --warn-bd:#fcd96b;
+    --fail:#b91c1c; --fail-bg:#fee2e2; --fail-bd:#f5a3a3;
+    --muted:#6b7280; --code-bg:#0f1320; --code-ink:#e8ecff; --lock:#cfcfcf;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding:0 0 120px}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 22px}
+  h1{font-size:1.55rem;font-weight:800;letter-spacing:-.01em}
+  .subtitle{color:var(--muted);font-size:.92rem;margin:4px 0 18px}
+  code{background:#eef0f4;border:1px solid #e0e2e8;padding:1px 6px;border-radius:4px;font-family:'Courier New',monospace;font-size:.85em}
+  .progress{position:sticky;top:0;z-index:20;background:rgba(249,249,247,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--border)}
+  .progress-inner{max-width:880px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .pbar{flex:1;min-width:160px;height:9px;background:#e7e7e2;border-radius:99px;overflow:hidden}
+  .pbar > span{display:block;height:100%;width:0;background:var(--accent);transition:width .35s ease}
+  .pcount{font-size:.82rem;font-weight:700;color:var(--muted);white-space:nowrap}
+  .verdict-chip{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:99px;white-space:nowrap}
+  .vc-progress{background:var(--accent-soft);color:var(--accent)}
+  .vc-pass{background:var(--pass-bg);color:var(--pass)}
+  .vc-fail{background:var(--fail-bg);color:var(--fail)}
+  .meta-table{width:100%;border-collapse:collapse;font-size:.88rem;margin:8px 0 26px;background:var(--card);border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+  .meta-table td{padding:8px 12px;border-bottom:1px solid var(--border)}
+  .meta-table tr:last-child td{border-bottom:none}
+  .meta-table td:first-child{font-weight:700;width:150px;background:#f4f4f0}
+  .intro{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:18px 20px;margin-bottom:8px}
+  .intro h2{font-size:1.05rem;margin-bottom:6px}
+  .intro p{margin-bottom:8px;font-size:.94rem}
+  .how-to{background:#fff;border:1px dashed var(--accent);border-radius:8px;padding:14px 18px;margin:14px 0 28px;font-size:.9rem}
+  .how-to b{color:var(--accent)}
+  .step{background:var(--card);border:1px solid var(--border);border-radius:10px;margin:14px 0;overflow:hidden;transition:opacity .2s}
+  .step.is-locked{opacity:.45;pointer-events:none}
+  .step.is-locked .step-body,.step.is-locked .gate{display:none}
+  .step-head{display:flex;align-items:center;gap:12px;padding:15px 18px;cursor:default}
+  .step.is-done .step-head{cursor:pointer}
+  .step-num{flex-shrink:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.85rem;background:var(--accent-soft);color:var(--accent)}
+  .step.is-locked .step-num{background:#eee;color:var(--lock)}
+  .step.is-done .step-num.done-pass{background:var(--pass);color:#fff}
+  .step.is-done .step-num.done-fail{background:var(--fail);color:#fff}
+  .step.is-done .step-num.done-defer{background:var(--warn);color:#fff}
+  .step-title{flex:1;font-weight:700;font-size:1rem}
+  .step-tag{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .done-chip{font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:99px}
+  .done-chip.p{background:var(--pass-bg);color:var(--pass)}
+  .done-chip.f{background:var(--fail-bg);color:var(--fail)}
+  .done-chip.d{background:var(--warn-bg);color:var(--warn)}
+  .step-body{padding:2px 18px 18px}
+  .lbl{font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 6px;display:flex;align-items:center;gap:7px}
+  .lbl::before{content:"";width:14px;height:2px;background:var(--accent);border-radius:2px}
+  .plain{background:#f4f4f0;border-radius:7px;padding:11px 14px;font-size:.92rem}
+  .plain ol,.plain ul{margin:.2em 0 .2em 1.2em}
+  pre{position:relative;background:var(--code-bg);color:var(--code-ink);padding:14px 16px;border-radius:7px;overflow-x:auto;margin:6px 0;font-family:'Courier New',monospace;font-size:.82rem;line-height:1.55}
+  pre.expect{background:#0b1f12;color:#cdebd6}
+  .copy-btn{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:5px;font-size:.7rem;font-weight:700;padding:3px 9px;cursor:pointer}
+  .copy-btn:hover{background:rgba(255,255,255,.22)}
+  .do-steps{list-style:none;counter-reset:do;background:#f4f4f0;border-radius:7px;padding:4px 14px}
+  .do-steps>li{counter-increment:do;position:relative;padding:10px 0 10px 36px;font-size:.92rem;border-bottom:1px solid var(--border)}
+  .do-steps>li:last-child{border-bottom:none}
+  .do-steps>li::before{content:counter(do);position:absolute;left:0;top:10px;width:24px;height:24px;border-radius:50%;background:#fff;border:1.5px solid var(--accent);color:var(--accent);font-weight:800;font-size:.76rem;display:grid;place-items:center;line-height:1}
+  .do-steps pre{margin:8px 0 2px}
+  kbd{background:#fff;border:1px solid #cfd2da;border-bottom-width:2px;border-radius:4px;padding:0 6px;font-family:inherit;font-size:.82em;font-weight:700}
+  .seehint{font-size:.86rem;color:var(--muted);margin-top:4px}
+  .handback{background:#e3f3f6;border:1px solid #b6e0e8;border-left:4px solid #0b7285;border-radius:8px;padding:11px 14px;margin:10px 0 2px;font-size:.9rem}
+  .handback b{color:#0b7285}
+  .gate{padding:0 18px 18px}
+  .gate-q{font-weight:800;font-size:.95rem;margin-bottom:10px;padding-top:14px;border-top:1px dashed var(--border)}
+  .gate-btns{display:flex;gap:10px;flex-wrap:wrap}
+  .gbtn{border:2px solid;border-radius:8px;padding:10px 16px;font-size:.9rem;font-weight:800;cursor:pointer;background:#fff;transition:transform .08s}
+  .gbtn:active{transform:scale(.97)}
+  .gbtn.pass{border-color:var(--pass);color:var(--pass)}
+  .gbtn.pass:hover{background:var(--pass-bg)}
+  .gbtn.defer{border-color:var(--warn);color:var(--warn)}
+  .gbtn.defer:hover{background:var(--warn-bg)}
+  .gbtn.fail{border-color:var(--fail);color:var(--fail)}
+  .gbtn.fail:hover{background:var(--fail-bg)}
+  .rc-panel{display:none;margin-top:14px;background:var(--fail-bg);border:1px solid var(--fail-bd);border-radius:8px;padding:14px 16px}
+  .rc-panel h4{color:var(--fail);font-size:.9rem;margin-bottom:8px}
+  .rc-reason-out{background:#fff;border:1px solid var(--fail-bd);border-radius:6px;padding:10px 12px;font-size:.86rem;font-family:'Courier New',monospace;white-space:pre-wrap}
+  .rc-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .rc-actions button{border:none;border-radius:7px;padding:9px 14px;font-weight:700;font-size:.85rem;cursor:pointer}
+  .rc-copy{background:var(--fail);color:#fff}
+  .rc-next{background:#fff;border:1px solid var(--fail-bd)!important;color:var(--fail)}
+  
+  .reqs{background:var(--card);border:1px solid var(--warn-bd);border-left:4px solid var(--warn);border-radius:10px;padding:16px 18px;margin:0 0 22px}
+  .reqs.is-ready{border-color:var(--pass-bd);border-left-color:var(--pass)}
+  .reqs-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .reqs-title{flex:1;font-weight:800;font-size:1.02rem}
+  .reqs-count{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:99px;background:var(--warn-bg);color:var(--warn);white-space:nowrap}
+  .reqs.is-ready .reqs-count{background:var(--pass-bg);color:var(--pass)}
+  .reqs-intro{font-size:.9rem;color:var(--muted);margin:4px 0 6px}
+  .req-cat{font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+  .req{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:7px;background:#f4f4f0;margin:4px 0;font-size:.92rem;cursor:pointer}
+  .req input{margin-top:5px;width:16px;height:16px;accent-color:var(--pass);flex-shrink:0;cursor:pointer}
+  .req:has(input:checked){background:var(--pass-bg)}
+  .req:has(input:checked) span{color:var(--muted)}
+  .req small{display:block;color:var(--muted);font-size:.82rem}
+  .reqs-status{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.9rem;font-weight:700}
+  .reqs-status .rs-wait{color:var(--warn)}
+  .reqs-status .rs-ready{color:var(--pass);display:none}
+  .reqs.is-ready .rs-wait,.reqs.is-ready #reqsOverride{display:none}
+  .reqs.is-ready .rs-ready{display:inline}
+  .reqs-status button{border:1px solid var(--muted);background:transparent;color:var(--muted);border-radius:7px;padding:6px 12px;font-weight:700;font-size:.82rem;cursor:pointer}
+  #final{display:none;margin-top:26px;border-radius:12px;padding:24px;border:2px solid}
+  #final.approve{background:var(--pass-bg);border-color:var(--pass)}
+  #final.reject{background:var(--warn-bg);border-color:var(--warn)}
+  #final h2{font-size:1.25rem;margin-bottom:8px}
+  #final.approve h2{color:var(--pass)}
+  #final.reject h2{color:var(--warn)}
+  #final pre[data-final]{white-space:pre-wrap;word-break:break-word;padding-right:78px}
+  #final .summary{margin:10px 0 16px;font-size:.92rem}
+  .final-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .final-actions button{border:none;border-radius:8px;padding:11px 18px;font-weight:800;font-size:.9rem;cursor:pointer}
+  .fa-reset{background:transparent;border:1px solid var(--muted)!important;color:var(--muted)}
+  .restart{margin-top:14px;text-align:center}
+  .restart button{background:none;border:none;color:var(--muted);font-size:.82rem;text-decoration:underline;cursor:pointer}
+  footer{max-width:880px;margin:40px auto 0;padding:16px 22px 0;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<div class="progress">
+  <div class="progress-inner">
+    <span class="pcount" id="pcount">Step 1</span>
+    <div class="pbar"><span id="pfill"></span></div>
+    <span class="verdict-chip vc-progress" id="vchip">In progress</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <h1>{{TITLE}}</h1>
+  <p class="subtitle">{{SUBTITLE}}</p>
+
+  <table class="meta-table">
+    <tr><td>Project</td><td>{{PROJECT}}</td></tr>
+    <tr><td>Unblocks</td><td>{{WHAT_THIS_UNBLOCKS: the ONE agent task waiting on this. Two outcomes means two walkthroughs.}}</td></tr>
+    <tr><td>Time needed</td><td>{{TIME_ESTIMATE}}</td></tr>
+    <tr><td>Your job</td><td>Do each step in order. Each says exactly what to do and what you should see. Mark it <strong>Done</strong>, <strong>Skip</strong>, or <strong>Stuck</strong> before the next unlocks. Blue boxes are values to send back to the agent.</td></tr>
+  </table>
+
+  <div class="intro">
+    <h2>{{INTRO_HEADING}}</h2>
+    
+    <p>{{SITUATION: what exists today, stated as fact.}}
+       {{PROBLEM: what is blocked, and why only you can clear it.}}
+       {{CONSEQUENCE: what stays stalled until you do.}}</p>
+    <p>{{WHAT YOU WILL DO: the outcome of this page, and what the agent does the moment you hand the value back.}}</p>
+  </div>
+
+  <div class="how-to">
+    <b>Rule of thumb.</b> If it needs a password, a click in Excel, or a "Refresh," it is yours. If it is a file of text (<code>.m</code>, <code>.csv</code>, <code>.sql</code>), the agent makes it and you just load it. <em>Do-this actions are numbered. Do them in order. Only things you paste exactly (links, commands, prompts) get a Copy button. Blue boxes are what to send back when you are done.</em>
+  </div>
+
+  
+  <section class="reqs" id="reqs" aria-labelledby="reqsTitle">
+    <div class="reqs-head">
+      <span class="reqs-title" id="reqsTitle">Before you start: requirements checklist</span>
+      <span class="reqs-count" id="reqsCount">0 of 0 ready</span>
+    </div>
+    <p class="reqs-intro">Tick each item that is true right now. Step 1 unlocks when every item is ticked. If an item is not true yet, stop here and come back when it is.</p>
+
+    <div class="req-cat" data-cat="time">Time window</div>
+    <label class="req"><input type="checkbox"><span>{{When this can be done, in YOUR time zone: office hours, deadlines, cutoffs. "The office is open 8:30 AM to 4:30 PM Eastern, which is 5:30 AM to 1:30 PM Pacific."}}</span></label>
+
+    <div class="req-cat" data-cat="people">People</div>
+    <label class="req"><input type="checkbox"><span>{{Who must be present or reachable: a signer, witness, notary, or account owner. Or "None needed. No witness and no notary."}}</span></label>
+
+    <div class="req-cat" data-cat="docs">Documents and facts</div>
+    <label class="req"><input type="checkbox"><span>{{Each number, file, or document the steps ask for.}}<small>{{Where to find it.}}</small></span></label>
+
+    <div class="req-cat" data-cat="access">Accounts and access</div>
+    <label class="req"><input type="checkbox"><span>{{Each login, two-factor device, or admin right the steps need. Or "None needed."}}</span></label>
+
+    <div class="req-cat" data-cat="money">Money</div>
+    <label class="req"><input type="checkbox"><span>{{Each fee, and the payment method it accepts. Or "No fees."}}</span></label>
+
+    <div class="req-cat" data-cat="tools">Tools and place</div>
+    <label class="req"><input type="checkbox"><span>{{Phone, printer, scanner, or a quiet place for a call. Or "Only this computer."}}</span></label>
+
+    <div class="req-cat" data-cat="waiting">Waiting</div>
+    <label class="req"><input type="checkbox"><span>{{Each step that waits on someone else, and how long. Or "Nothing waits on a third party."}}</span></label>
+
+    <div class="reqs-status">
+      <span class="rs-wait" id="reqsLeft">Not ready yet.</span>
+      <span class="rs-ready" id="reqsReadyMsg">✓ Ready to start. Go to step 1.</span>
+      <button type="button" id="reqsOverride">Start anyway</button>
+    </div>
+  </section>
+
+  
+  <section class="step" data-gate="binary">
+    <div class="step-head">
+      <span class="step-num">1</span>
+      <span class="step-title">{{STEP_TITLE: imperative verb first, then the object. "Add the Impact field to the task list", never "Task list field configuration".}}</span>
+      <span class="step-tag">{{Setup | Do | Check}}</span>
+    </div>
+    <div class="step-body">
+      <div class="lbl">What this step does</div>
+      <div class="plain">{{Plain English. Define jargon in one sentence first.}}</div>
+
+      <div class="lbl">Do this</div>
+      <ol class="do-steps">
+        <li>{{One physical action, e.g. "Open PowerShell (Start menu → type PowerShell → press Enter)."}}</li>
+        <li>{{An action that needs exact text, name the window, e.g. "Copy this command and paste it into the PowerShell window:"}}
+          <pre data-copy>{{URL / command / file path / exact prompt, only these get a Copy box}}</pre>
+        </li>
+        <li>{{e.g. "Press <kbd>Enter</kbd>."}}</li>
+        <li>{{What to wait for before looking at the result, e.g. "Wait for the prompt to come back."}}</li>
+      </ol>
+
+      <div class="lbl">What you should see</div>
+      <pre class="expect">{{EXACT EXPECTED RESULT. If success = nothing, say so.}}</pre>
+      <p class="seehint">{{Optional: how to read it / common gotcha.}}</p>
+
+      <div class="lbl">How to know it worked</div>
+      <div class="plain"><strong>Done</strong> = {{…}}.<br><strong>Stuck</strong> = {{…}}.</div>
+
+      <div class="handback"><b>↩ Hand back:</b> {{the exact value/file to send back, delete this box if the step returns nothing}}</div>
+
+      <div class="rc-reason" hidden>Step N, {{title}}: {{paste-ready description of what went wrong}}.</div>
+    </div>
+  </section>
+
+  
+  <section class="step" data-gate="defer">
+    <div class="step-head">
+      <span class="step-num">2</span>
+      <span class="step-title">{{STEP_TITLE: imperative verb first, then the object. "Add the Impact field to the task list", never "Task list field configuration".}}</span>
+      <span class="step-tag">Optional</span>
+    </div>
+    <div class="step-body">
+      <div class="lbl">What this step does, you can skip it for now</div>
+      <div class="plain">{{Why it is optional / what is missing. Skip does NOT block finishing.}}</div>
+
+      <div class="lbl">Do this (if you can)</div>
+      <ol class="do-steps">
+        <li>{{One physical action.}}</li>
+        <li>{{Action needing exact text:}}
+          <pre data-copy>{{URL / command / exact prompt}}</pre>
+        </li>
+        <li>{{Next action or what to wait for.}}</li>
+      </ol>
+
+      <div class="lbl">What you should see</div>
+      <pre class="expect">{{expected}}</pre>
+
+      <div class="lbl">How to know it worked</div>
+      <div class="plain"><strong>Done</strong> = {{…}}.<br><strong>Skip</strong> = {{not possible yet}}.<br><strong>Stuck</strong> = {{you tried and it failed: …}}.</div>
+
+      <div class="rc-reason" hidden>Step N, {{title}}: {{paste-ready reason}}.</div>
+    </div>
+  </section>
+
+  <div id="final"></div>
+  <div class="restart"><button id="restartBtn" hidden>↻ Start over</button></div>
+</div>
+
+<footer>
+  {{TITLE}} &bull; {{PROJECT}} walkthrough &bull; mirror to {{TRACKER}} &bull; log in the current sitrep<br>
+  The end-of-walkthrough summary is generated for you, copy it straight out.
+</footer>
+
+<script>
+
+(function(){
+  "use strict";
+  const steps = Array.from(document.querySelectorAll('.step'));
+  const TOTAL = steps.length;
+  const pcount = document.getElementById('pcount');
+  const pfill  = document.getElementById('pfill');
+  const vchip  = document.getElementById('vchip');
+  const finalEl= document.getElementById('final');
+  const restartBtn = document.getElementById('restartBtn');
+  let active = 0;
+  const verdicts = new Array(TOTAL).fill(null);
+
+  
+  const reqsEl = document.getElementById('reqs');
+  const reqBoxes = reqsEl ? Array.from(reqsEl.querySelectorAll('.req input[type=checkbox]')) : [];
+  let reqOverride = false;
+  const reqsMet = () => reqBoxes.every(b => b.checked);
+  const reqsReady = () => reqsMet() || reqOverride;
+  const unmetReqs = () => reqBoxes.filter(b => !b.checked).map(b => b.closest('.req').textContent.replace(/\s+/g,' ').trim());
+
+  
+  const WHEN_DONE =
+`{{REPORT_OUT: plain-English wrap-up: what is now true, and anything the operator should do from here on. Shown as text, NOT copyable.}}`;
+  const DONE_PROMPT =
+`I finished the "{{TITLE}}" walkthrough. {{One line on what is done + any handed-back values.}} Continue with the next task.`;
+  const WALK_LABEL = "{{TITLE}}";
+  
+
+  document.querySelectorAll('pre[data-copy]').forEach(pre=>{
+    const cmd=pre.textContent;
+    const btn=document.createElement('button');
+    btn.className='copy-btn'; btn.textContent='Copy';
+    btn.addEventListener('click',()=>{
+      navigator.clipboard?.writeText(cmd).then(()=>{btn.textContent='Copied ✓';setTimeout(()=>btn.textContent='Copy',1400);})
+        .catch(()=>{btn.textContent='Copy failed';});
+    });
+    pre.appendChild(btn);
+  });
+
+  steps.forEach((step,i)=>{
+    const gate=document.createElement('div'); gate.className='gate';
+    const type=step.dataset.gate;
+    const q=document.createElement('div'); q.className='gate-q'; q.textContent='Did this step work?';
+    gate.appendChild(q);
+    const btns=document.createElement('div'); btns.className='gate-btns';
+    btns.appendChild(mkBtn('✓ Done','pass',()=>decide(i,'pass')));
+    if(type==='defer') btns.appendChild(mkBtn('⤼ Skip for now','defer',()=>decide(i,'defer')));
+    btns.appendChild(mkBtn('✕ Stuck, I need help','fail',()=>decide(i,'fail')));
+    gate.appendChild(btns);
+
+    const reasonEl=step.querySelector('.rc-reason');
+    const reason = reasonEl ? reasonEl.textContent : ('Step '+(i+1)+' is stuck.');
+    const rc=document.createElement('div'); rc.className='rc-panel';
+    rc.innerHTML='<h4>Stuck, paste this to get help</h4><div class="rc-reason-out"></div>'+
+      '<div class="rc-actions"><button class="rc-copy">Copy this</button><button class="rc-next">Logged, keep going</button></div>';
+    rc.querySelector('.rc-reason-out').textContent=reason;
+    rc.querySelector('.rc-copy').addEventListener('click',(e)=>{navigator.clipboard?.writeText(reason);e.target.textContent='Copied ✓';setTimeout(()=>e.target.textContent='Copy this',1400);});
+    rc.querySelector('.rc-next').addEventListener('click',()=>advance(i));
+    gate.appendChild(rc);
+    step.appendChild(gate);
+  });
+
+  function mkBtn(label,cls,fn){const b=document.createElement('button');b.className='gbtn '+cls;b.textContent=label;b.addEventListener('click',fn);return b;}
+
+  function decide(i,outcome){
+    if(i!==active) return;
+    verdicts[i]=outcome;
+    const step=steps[i], num=step.querySelector('.step-num');
+    num.classList.remove('done-pass','done-fail','done-defer');
+    let chip=step.querySelector('.done-chip');
+    if(!chip){chip=document.createElement('span');chip.className='done-chip';step.querySelector('.step-head').appendChild(chip);}
+    if(outcome==='fail'){
+      num.classList.add('done-fail'); num.textContent='✕';
+      chip.className='done-chip f'; chip.textContent='Stuck';
+      step.querySelector('.rc-panel').style.display='block'; return;
+    }
+    if(outcome==='defer'){num.classList.add('done-defer');num.textContent='⤼';chip.className='done-chip d';chip.textContent='Skipped';}
+    else{num.classList.add('done-pass');num.textContent='✓';chip.className='done-chip p';chip.textContent='Done';}
+    advance(i);
+  }
+
+  function advance(i){
+    const step=steps[i];
+    step.classList.add('is-done');
+    step.querySelector('.step-body').style.display='none';
+    step.querySelector('.gate').style.display='none';
+    step.querySelector('.step-head').onclick=()=>reopen(i);
+    if(i+1<TOTAL){active=i+1;const next=steps[active];next.classList.remove('is-locked');next.scrollIntoView({behavior:'smooth',block:'center'});}
+    else{active=TOTAL;renderFinal();}
+    updateProgress();
+  }
+
+  function reopen(i){
+    for(let j=i;j<TOTAL;j++){
+      const s=steps[j];
+      s.classList.remove('is-done');
+      s.querySelector('.step-body').style.display='';
+      s.querySelector('.gate').style.display='';
+      s.querySelector('.rc-panel').style.display='none';
+      s.querySelector('.step-head').onclick=null;
+      const chip=s.querySelector('.done-chip'); if(chip) chip.remove();
+      const num=s.querySelector('.step-num'); num.className='step-num'; num.textContent=(j+1);
+      verdicts[j]=null;
+      if(j>i) s.classList.add('is-locked');
+    }
+    active=i; finalEl.style.display='none'; restartBtn.hidden=true;
+    steps[i].scrollIntoView({behavior:'smooth',block:'center'}); updateProgress();
+  }
+
+  function updateReqs(){
+    if(!reqsEl) return;
+    const n=reqBoxes.filter(b=>b.checked).length, left=reqBoxes.length-n, ready=reqsReady();
+    reqsEl.classList.toggle('is-ready',ready);
+    document.getElementById('reqsCount').textContent=n+' of '+reqBoxes.length+' ready';
+    document.getElementById('reqsLeft').textContent='Not ready yet. '+left+' item'+(left===1?'':'s')+' left.';
+    document.getElementById('reqsReadyMsg').textContent = reqsMet() ? '✓ Ready to start. Go to step 1.' : '⚠ Started anyway with '+left+' item'+(left===1?' unticked. It goes':'s unticked. They go')+' into the paste-back.';
+    if(active===0 && verdicts[0]===null && TOTAL) steps[0].classList.toggle('is-locked',!ready);
+    updateProgress();
+  }
+
+  function updateProgress(){
+    const done=verdicts.filter(v=>v!==null).length;
+    const shown=Math.min(active+1,TOTAL);
+    const waiting = reqsEl && !reqsReady() && active===0 && verdicts[0]===null;
+    pcount.textContent = waiting ? 'Before you start' : active>=TOTAL ? ('All '+TOTAL+' steps done') : ('Step '+shown+' of '+TOTAL);
+    pfill.style.width=(done/TOTAL*100)+'%';
+    if(verdicts.includes('fail')){vchip.className='verdict-chip vc-fail';vchip.textContent='Needs help';}
+    else if(waiting){vchip.className='verdict-chip vc-progress';vchip.textContent='Not ready';}
+    else if(active>=TOTAL){vchip.className='verdict-chip vc-pass';vchip.textContent='Complete';}
+    else{vchip.className='verdict-chip vc-progress';vchip.textContent='In progress';}
+  }
+
+  function renderFinal(){
+    const fails=[];
+    verdicts.forEach((v,i)=>{if(v==='fail'){const r=steps[i].querySelector('.rc-reason');fails.push(r?r.textContent:('Step '+(i+1)+' is stuck.'));}});
+    const deferred=verdicts.includes('defer');
+    const unmet=unmetReqs();
+    const unmetNote = unmet.length ? '\n\nStarted without these requirements confirmed:\n'+unmet.map(u=>'- '+u).join('\n') : '';
+    if(fails.length===0){
+      finalEl.className='approve'; finalEl.style.display='block';
+      finalEl.innerHTML='<h2>✓ Cool, you finished all the steps</h2><div class="summary">'+escapeHtml(WHEN_DONE)+(deferred?' You skipped one step, so circle back to it when you can.':'')+'</div>'+
+        (DONE_PROMPT||unmet.length?'<div class="lbl">Paste this back to the agent</div><pre data-final><button class="copy-btn">Copy</button>'+escapeHtml((DONE_PROMPT||('I finished the "'+WALK_LABEL+'" walkthrough.'))+unmetNote)+'</pre>':'')+
+        '<div class="final-actions"><button class="fa-reset" id="reopenLast">← Re-open last step</button></div>';
+    }else{
+      finalEl.className='reject'; finalEl.style.display='block';
+      finalEl.innerHTML='<h2>Some steps need help</h2><div class="summary">'+fails.length+' step'+(fails.length>1?'s':'')+' got stuck. Copy the block below and send it for help, the rest of your progress is saved.</div>'+
+        '<pre data-final><button class="copy-btn">Copy</button>'+escapeHtml('Stuck, '+WALK_LABEL+'\n\n'+fails.map((f,k)=>(k+1)+'. '+f).join('\n\n')+unmetNote)+'</pre>'+
+        '<div class="final-actions"><button class="fa-reset" id="reopenLast">← Re-open a step</button></div>';
+    }
+    wireFinalCopy(); restartBtn.hidden=false;
+    document.getElementById('reopenLast')?.addEventListener('click',()=>reopen(TOTAL-1));
+    finalEl.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+
+  function wireFinalCopy(){
+    const pre=finalEl.querySelector('pre[data-final]'); if(!pre) return;
+    const btn=pre.querySelector('.copy-btn');
+    btn.addEventListener('click',()=>{navigator.clipboard?.writeText(pre.textContent.replace(/^Copy/,'').trim()).then(()=>{btn.textContent='Copied ✓';setTimeout(()=>btn.textContent='Copy',1400);});});
+  }
+  function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+  restartBtn.addEventListener('click',()=>reopen(0));
+  steps.forEach((s,i)=>{ if(i>0) s.classList.add('is-locked'); });
+  if(reqsEl){
+    reqBoxes.forEach(b=>b.addEventListener('change',()=>{
+      const was=steps[0]&&steps[0].classList.contains('is-locked');
+      updateReqs();
+      if(was && reqsReady()) steps[0].scrollIntoView({behavior:'smooth',block:'center'});
+    }));
+    document.getElementById('reqsOverride').addEventListener('click',()=>{
+      reqOverride=true; updateReqs();
+      if(steps[0]) steps[0].scrollIntoView({behavior:'smooth',block:'center'});
+    });
+    updateReqs();
+  } else updateProgress();
+})();
+</script>
+</body>
+</html>

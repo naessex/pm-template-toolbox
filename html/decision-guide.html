@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Decision: {{TITLE}}</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --ink2:#3d3d3a; --bg:#f9f9f7; --card:#ffffff; --border:#e2e2dd; --soft:#f4f4f0;
+    --accent:#4a3aff; --accent-soft:#ece9ff;
+    --pass:#1d7a3a; --pass-bg:#e6f5eb; --pass-bd:#a7d5b7;
+    --warn:#b45309; --warn-bg:#fef3c7; --warn-bd:#fcd96b;
+    --fail:#b91c1c; --fail-bg:#fee2e2; --fail-bd:#f5a3a3;
+    --muted:#6b7280; --code-bg:#0f1320; --code-ink:#e8ecff;
+    --rc:#1d7a3a; --ri:#2b6cb0; --ic:#b91c1c; --ii:#6b7280;
+    --mono:'Courier New',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding:0 0 120px}
+  a{color:var(--accent)} a:hover{color:#2f20d6}
+  button{font-family:inherit}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 22px}
+  h1{font-size:1.55rem;font-weight:800;letter-spacing:-.01em;text-wrap:pretty}
+  .subtitle{color:var(--muted);font-size:.92rem;margin:4px 0 18px;text-wrap:pretty}
+  code{background:#eef0f4;border:1px solid #e0e2e8;padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:.85em}
+  .progress{position:sticky;top:0;z-index:20;background:rgba(249,249,247,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--border)}
+  .progress-inner{max-width:920px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .pcount{font-size:.82rem;font-weight:700;color:var(--muted);white-space:nowrap}
+  .pbar{flex:1;min-width:160px;height:9px;background:#e7e7e2;border-radius:99px;overflow:hidden}
+  .pbar > span{display:block;height:100%;width:0;background:var(--accent);transition:width .35s ease}
+  .verdict-chip{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:99px;white-space:nowrap;background:var(--accent-soft);color:var(--accent)}
+  .meta-table{width:100%;border-collapse:collapse;font-size:.88rem;margin:8px 0 22px;background:var(--card);border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+  .meta-table td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  .meta-table tr:last-child td{border-bottom:none}
+  .meta-table td:first-child{font-weight:700;width:150px;background:var(--soft)}
+  .jargon-badge{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+  .jdot{width:9px;height:9px;border-radius:50%;background:var(--pass)}
+  .jdot.low{background:var(--pass)} .jdot.med{background:var(--warn)} .jdot.high{background:var(--fail)}
+  
+  .sec{margin-bottom:18px}
+  .sec-h{display:flex;align-items:baseline;gap:10px;width:100%;background:none;border:none;border-bottom:1px solid var(--border);padding:8px 0;margin:0 0 12px;cursor:pointer;text-align:left;color:inherit}
+  .sec-n{font-size:.74rem;font-weight:800;color:var(--accent);font-family:var(--mono)}
+  .sec-t{font-size:1.2rem;font-weight:800}
+  .sec-tog{margin-left:auto;font-size:.8rem;font-weight:700;color:var(--accent);white-space:nowrap}
+  .sec-tog::before{content:"▴ Collapse"}
+  .sec.collapsed .sec-tog::before{content:"▾ Expand"}
+  .sec.collapsed .sec-body{display:none}
+  .sec-intro{margin:0 0 12px;font-size:.92rem;color:var(--ink2);max-width:720px}
+  details.gloss{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:2px 18px;margin:0 0 8px}
+  details.gloss summary{cursor:pointer;font-weight:800;padding:12px 0;font-size:.92rem;list-style:none;display:flex;align-items:center;gap:9px}
+  details.gloss summary::-webkit-details-marker{display:none}
+  details.gloss summary::before{content:"▸";color:var(--accent);transition:transform .2s}
+  details.gloss[open] summary::before{transform:rotate(90deg)}
+  details.gloss dl{display:grid;grid-template-columns:minmax(110px,150px) minmax(0,1fr);gap:7px 16px;padding:4px 0 16px}
+  details.gloss dt{font-weight:800;color:var(--accent);font-size:.85rem}
+  details.gloss dd{font-size:.87rem}
+  .intro{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:18px 20px;margin-bottom:14px}
+  .intro h2{font-size:1.05rem;margin-bottom:6px}
+  .intro p{margin-bottom:8px;font-size:.94rem}
+  .intro .meta-table{margin:6px 0 4px}
+  .matrix{width:100%;border-collapse:collapse;margin:6px 0 20px;font-size:.82rem;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .matrix td,.matrix th{border:1px solid var(--border);padding:10px 12px;vertical-align:top}
+  .matrix th{background:var(--soft);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .matrix .axis{background:var(--soft);font-weight:800;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;width:30px;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+  .cell-rc{border-left:4px solid var(--rc)!important} .cell-ic{border-left:4px solid var(--ic)!important}
+  .cell-ri{border-left:4px solid var(--ri)!important} .cell-ii{border-left:4px solid var(--ii)!important}
+  .cell-tag{font-weight:800}
+  
+  .method{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:6px 0 10px}
+  .mcard{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.88rem;display:flex;flex-direction:column;gap:8px}
+  .mh{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+  .strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+  .strip span{font-size:.66rem;font-weight:800;text-align:center;padding:5px 2px;border-radius:5px;line-height:1.2}
+  .strip span:nth-child(1){background:#fbe9e9} .strip span:nth-child(2){background:#fcf1e4} .strip span:nth-child(3){background:#f1f1ec}
+  .strip span:nth-child(4){background:#e9f5ee} .strip span:nth-child(5){background:#d6eedf}
+  .formula{font-family:var(--mono);font-size:.84rem;font-weight:700;background:var(--soft);border-radius:6px;padding:6px 10px}
+  .method2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:6px}
+  .method2>div{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.86rem}
+  .method2 ol{margin:6px 0 0 1.15em;display:flex;flex-direction:column;gap:4px}
+  
+  .decision{background:var(--card);border:1px solid var(--border);border-radius:10px;margin:16px 0;overflow:hidden}
+  .d-head{display:flex;align-items:center;gap:10px 12px;padding:15px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;cursor:pointer}
+  .decision.collapsed .d-head{border-bottom:none}
+  .decision.collapsed .d-body,.decision.collapsed .gate{display:none}
+  .d-num{flex-shrink:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.85rem;background:var(--accent-soft);color:var(--accent)}
+  .d-num.done{background:var(--pass);color:#fff} .d-num.open{background:var(--warn);color:#fff}
+  .d-title{flex:1;min-width:200px;font-weight:700;font-size:1rem}
+  .d-cellbadge{font-size:.72rem;font-weight:800;padding:3px 10px;border-radius:99px;letter-spacing:.04em}
+  .badge-RC{background:var(--pass-bg);color:var(--rc)} .badge-IC{background:var(--fail-bg);color:var(--ic)}
+  .badge-RI{background:#e7eefb;color:var(--ri)} .badge-II{background:#eee;color:var(--ii)}
+  .d-tog{font-size:.78rem;font-weight:700;color:var(--accent);white-space:nowrap}
+  .d-tog::before{content:"▴"} .decision.collapsed .d-tog::before{content:"▾ Open"}
+  .done-chip{font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--pass-bg);color:var(--pass);white-space:nowrap}
+  .done-chip.open{background:var(--warn-bg);color:var(--warn)}
+  .d-body{padding:4px 18px 18px}
+  .problem{background:#fbfbf9;border:1px solid var(--border);border-left:4px solid var(--muted);border-radius:8px;padding:13px 16px;margin:14px 0 4px}
+  .plbl{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px}
+  .problem p{font-size:.92rem;line-height:1.6;margin:0}
+  .problem p + p{margin-top:7px}
+  .userstory{background:#fff;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:7px;padding:12px 14px;margin:2px 0 11px;font-size:.95rem;line-height:1.7}
+  .userstory .frame{color:var(--accent);font-weight:800}
+  .obstacle{display:inline-block;margin-top:9px;font-size:.68rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:4px 11px;border-radius:99px}
+  .obstacle.roadblock{background:var(--fail-bg);color:var(--fail);border:1px solid var(--fail-bd)}
+  .obstacle.bottleneck{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-bd)}
+  details.spc{border-top:1px dashed var(--border);padding-top:8px}
+  details.spc>summary{cursor:pointer;font-weight:700;font-size:.86rem;color:var(--accent)}
+  ul.spc{list-style:none;margin:10px 0 0;padding:0}
+  ul.spc > li{margin:0 0 10px;font-size:.92rem;line-height:1.6}
+  ul.spc .k{font-weight:800}
+  ul.spc .def{font-size:.72rem;font-style:italic;color:var(--muted);font-weight:400}
+  ul.spc .v{display:block;margin-top:2px}
+  details.assume{background:#fff;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:11px 16px;margin:12px 0 4px}
+  details.assume>summary{cursor:pointer;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}
+  details.assume ul{margin:8px 0 0;padding-left:19px;font-size:.89rem}
+  details.assume li{margin:3px 0}
+  .crit{margin-top:10px;padding-top:9px;border-top:1px dashed var(--border);font-size:.83rem;color:var(--ink2)}
+  .expiry{font-size:.72rem;font-weight:800;padding:3px 10px;border-radius:99px;letter-spacing:.02em;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-bd);white-space:nowrap}
+  .expiry.none{background:#eee;color:var(--muted);border-color:var(--border)}
+  .lapse{font-size:.82rem;color:var(--muted);margin-top:8px}
+  .lapse b{color:var(--warn)}
+  .classify{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+  .classify .chip{font-size:.84rem;padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:var(--soft)}
+  .stop-note{background:var(--fail-bg);border:1px solid var(--fail-bd);border-left:4px solid var(--fail);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:.9rem;font-weight:700;color:var(--fail)}
+  .mini{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-width:300px;margin:10px 0 12px}
+  .mini div{font-size:.7rem;font-weight:700;text-align:center;padding:7px 4px;border-radius:6px;background:var(--soft);color:var(--muted);border:1px solid var(--border)}
+  .mini div.on{color:#fff}
+  .mini div.on.RC{background:var(--rc)} .mini div.on.IC{background:var(--ic)}
+  .mini div.on.RI{background:var(--ri)} .mini div.on.II{background:var(--ii)}
+  .lbl{font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 6px;display:flex;align-items:center;gap:7px}
+  .lbl::before{content:"";width:14px;height:2px;background:var(--accent);border-radius:2px}
+  .optwrap,.dm-wrap{overflow-x:auto}
+  table.opts{border-collapse:collapse;width:100%;min-width:540px;font-size:.86rem;margin:6px 0}
+  table.opts th,table.opts td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+  table.opts th{background:#eef2f7} table.opts th:first-child{width:34%}
+  
+  .dm{margin:6px 0 4px}
+  ul.dm-basis{list-style:none;display:flex;flex-direction:column;gap:5px;font-size:.86rem;color:var(--ink2);margin:0 0 10px}
+  ul.dm-basis b{color:var(--ink)}
+  table.dm-t{border-collapse:separate;border-spacing:0;width:100%;min-width:540px;font-size:.86rem;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  table.dm-t th,table.dm-t td{border-bottom:1px solid var(--border);padding:8px 10px;text-align:center;vertical-align:middle}
+  table.dm-t thead th{background:var(--soft);font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  table.dm-t thead th[data-key]{font-size:.85rem;color:var(--ink)}
+  table.dm-t thead th small{display:block;font-size:.62rem;color:var(--pass);letter-spacing:.06em}
+  table.dm-t th.c{text-align:left;width:36%}
+  table.dm-t tbody th.c{font-weight:400;background:#fff}
+  .cn{display:block;font-weight:800;font-size:.88rem}
+  th.c small{display:block;font-size:.74rem;color:var(--muted);line-height:1.35;margin-top:1px}
+  table.dm-t .w{font-family:var(--mono);font-weight:700;color:var(--muted);width:72px}
+  table.dm-t td[data-score]{cursor:pointer;border-left:1px solid #fff;transition:filter .1s}
+  table.dm-t td[data-score]:hover{filter:brightness(.97)}
+  table.dm-t td[data-score]:focus{outline:none}
+  .sc{display:block;font-size:1.15rem;font-weight:800;line-height:1.1}
+  .bd{display:block;font-size:.64rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);line-height:1.3;margin-top:2px}
+  .wv{display:block;font-size:.68rem;font-family:var(--mono);color:var(--muted);margin-top:2px}
+  td.s1{background:#fbe9e9} td.s2{background:#fcf1e4} td.s3{background:#f1f1ec} td.s4{background:#e9f5ee} td.s5{background:#d6eedf}
+  td.sc-na{background:repeating-linear-gradient(135deg,#f6f6f2 0 6px,#efefea 6px 12px)}
+  td.on{box-shadow:inset 0 0 0 2px var(--accent)}
+  table.dm-t tfoot th,table.dm-t tfoot td{border-bottom:none;background:#fbfbf9}
+  table.dm-t tfoot th{text-align:left;font-weight:800}
+  .tot{display:block;font-size:1.05rem;font-weight:800;font-family:var(--mono)}
+  .tbar{display:block;height:5px;background:#e7e7e2;border-radius:99px;overflow:hidden;margin:4px auto 0;max-width:80px}
+  .tbar i{display:block;height:100%;background:var(--muted)}
+  .rank{display:block;font-size:.66rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:3px}
+  table.dm-t .lead{background:var(--pass-bg)}
+  table.dm-t tfoot td.lead .tbar i{background:var(--pass)}
+  table.dm-t tfoot td.lead .rank{color:var(--pass)}
+  .dm-detail{background:var(--accent-soft);border-radius:8px;padding:10px 14px;margin-top:8px;font-size:.86rem;min-height:42px}
+  .dm-detail .bdef{margin-top:4px;font-size:.8rem;color:var(--ink2)}
+  .dm-detail .nob{color:var(--fail);font-weight:700}
+  .dm-checks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .dm-checks span{font-size:.74rem;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid}
+  .dm-checks .ok{background:var(--pass-bg);color:var(--pass);border-color:var(--pass-bd)}
+  .dm-checks .warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-bd)}
+  .dm-checks .info{background:var(--soft);color:var(--muted);border-color:var(--border)}
+  details.bands{margin-top:8px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px 14px}
+  details.bands>summary{cursor:pointer;font-weight:700;font-size:.86rem;color:var(--accent)}
+  table.bands-t{border-collapse:collapse;width:100%;min-width:720px;font-size:.78rem;margin:10px 0 4px}
+  table.bands-t th,table.bands-t td{border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top;line-height:1.4}
+  table.bands-t thead th{background:var(--soft);font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  table.bands-t tbody th{width:20%;font-weight:800}
+  table.bands-t td b{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.03em}
+  .rec{background:var(--pass-bg);border:1px solid var(--pass-bd);border-left:4px solid var(--pass);border-radius:8px;padding:11px 14px;margin:12px 0 2px;font-size:.92rem}
+  .rec>b:first-child{color:var(--pass)}
+  .rec-m{margin-top:7px;padding-top:7px;border-top:1px dashed var(--pass-bd);font-size:.82rem;font-family:var(--mono);color:var(--ink2)}
+  .rec-m.differs{color:var(--warn);font-weight:700}
+  .nlabel{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:700;margin-top:12px}
+  textarea.notes{min-height:60px;padding:9px 11px;border:1px solid var(--border);border-radius:7px;font-family:inherit;font-size:.88rem;font-weight:400;resize:vertical;background:#fffdf8;width:100%}
+  textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .gate{padding:0 18px 18px}
+  .gate-q{font-weight:800;font-size:.95rem;margin:14px 0 10px;padding-top:14px;border-top:1px dashed var(--border)}
+  .gate-btns{display:flex;gap:10px;flex-wrap:wrap}
+  .gbtn{border:2px solid;border-radius:8px;padding:9px 14px;font-size:.88rem;font-weight:800;cursor:pointer;background:#fff;transition:transform .08s}
+  .gbtn:active{transform:scale(.97)}
+  .gbtn.accept{border-color:var(--pass);color:var(--pass)} .gbtn.accept:hover{background:var(--pass-bg)}
+  .gbtn.other{border-color:var(--accent);color:var(--accent)} .gbtn.other:hover{background:var(--accent-soft)}
+  .gbtn.info{border-color:var(--warn);color:var(--warn)} .gbtn.info:hover{background:var(--warn-bg)}
+  .gbtn.defer{border-color:var(--muted);color:var(--muted)} .gbtn.defer:hover{background:#eee}
+  .gbtn.sel{color:#fff}
+  .gbtn.accept.sel{background:var(--pass)} .gbtn.other.sel{background:var(--accent)}
+  .gbtn.info.sel{background:var(--warn)} .gbtn.defer.sel{background:var(--muted)}
+  .otherpick{display:none;margin-top:12px;padding:12px 14px;background:var(--accent-soft);border-radius:8px}
+  .otherpick.show{display:block}
+  .otherpick .ph{font-size:.82rem;font-weight:700;margin-bottom:6px}
+  .otherpick .opts-row{display:flex;flex-wrap:wrap;gap:8px}
+  .otherpick .opt{padding:6px 12px;border:1px solid var(--accent);border-radius:7px;background:#fff;color:var(--accent);font-size:.84rem;font-weight:700;cursor:pointer;text-align:left}
+  .otherpick .opt.sel{background:var(--accent);color:#fff}
+  .otherpick .opt small{font-family:var(--mono);font-weight:400;margin-left:6px;opacity:.8}
+  .ownopt{margin-top:12px;padding-top:11px;border-top:1px dashed #c9c2ff}
+  .ownopt label{display:block;font-size:.82rem;font-weight:700;margin-bottom:6px}
+  .ownopt textarea{width:100%;font-family:inherit;font-size:.86rem;line-height:1.5;padding:9px 11px;border:1px solid var(--accent);border-radius:7px;background:#fff;color:var(--ink);resize:vertical;min-height:52px}
+  .ownhint{font-size:.75rem;color:var(--muted);margin-top:5px}
+  .ownopt .row{display:flex;justify-content:flex-end;margin-top:8px}
+  .ownopt .use{background:var(--accent);color:#fff;border:none;border-radius:7px;padding:8px 16px;font-size:.86rem;font-weight:800;cursor:pointer}
+  .ownopt .use:hover{filter:brightness(1.1)}
+  .ownopt .use:disabled{background:#c9c2ff;cursor:not-allowed;filter:none}
+  .answered{margin-top:10px;font-size:.86rem;font-weight:700;color:var(--pass)}
+  
+  #final{display:none;margin-top:26px;border-radius:12px;padding:22px 24px;border:2px solid var(--pass);background:var(--pass-bg)}
+  #final.blocked{border-color:var(--warn);background:var(--warn-bg)}
+  .final-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  #final h2{font-size:1.25rem;color:var(--pass);flex:1;min-width:200px} #final.blocked h2{color:var(--warn)}
+  #final .summary{margin:6px 0 12px;font-size:.92rem}
+  .copy-btn{background:var(--ink);color:#fff;border:none;border-radius:7px;font-size:.84rem;font-weight:800;padding:9px 16px;cursor:pointer}
+  .copy-btn:hover{background:#333}
+  pre.out{background:var(--code-bg);color:var(--code-ink);padding:16px 18px;border-radius:8px;font-family:var(--mono);font-size:.82rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;user-select:text}
+  footer{max-width:920px;margin:40px auto 0;padding:16px 22px 0;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<div class="progress">
+  <div class="progress-inner">
+    <span class="pcount" id="pcount">0 of 0 decided</span>
+    <div class="pbar"><span id="pfill"></span></div>
+    <span class="verdict-chip" id="vchip">Awaiting decisions</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <h1>{{TITLE}}</h1>
+  <p class="subtitle">{{SUBTITLE}}</p>
+
+  <table class="meta-table">
+    <tr><td>Project</td><td>{{PROJECT}}</td></tr>
+    <tr><td>Blocks</td><td>{{WHAT_THIS_UNBLOCKS}}</td></tr>
+    <tr><td>Decisions</td><td>{{N}}, each pre-classified on the 2×2 in section 02. Read the cell first. It tells you how hard to think.</td></tr>
+    <tr><td>Scoring</td><td>Each R/C and I/C decision carries a decision matrix. Every option scores 1 to 5 on each criterion, and the weights add up to 100%. Select any score to read its basis.</td></tr>
+    <tr><td>Your job</td><td>For each: <strong>Accept</strong> the recommendation, <strong>Choose another</strong> option, which opens a free-text <strong>Other</strong> box if none of them fit, ask for <strong>info</strong>, or <strong>Defer</strong>. The page compiles your answers to paste back.</td></tr>
+    <tr><td>Jargon</td><td><span class="jargon-badge"><span class="jdot"></span> {{JARGON_LEVEL}}</span>, {{how much homework to expect}}. Set the dot color to match: <code>class="jdot low"</code> (green) · <code>jdot med</code> (amber) · <code>jdot high</code> (red).</td></tr>
+  </table>
+
+  <section class="sec" data-sec="s1">
+    <button class="sec-h" type="button"><span class="sec-n">01</span><span class="sec-t">Context</span><span class="sec-tog"></span></button>
+    <div class="sec-body">
+      <div class="intro">
+        <h2>{{INTRO_HEADING}}</h2>
+        <p>{{INTRO_PARA}}</p>
+      </div>
+      <details class="gloss">
+        <summary>📖 Glossary, the jargon in this decision, in plain English</summary>
+        <dl>
+          <dt>{{term}}</dt><dd>{{plain-English definition, one sentence, zero prior knowledge}}</dd>
+          <dt>{{term}}</dt><dd>{{plain-English definition}}</dd>
+        </dl>
+      </details>
+    </div>
+  </section>
+
+  <section class="sec" data-sec="s2" data-collapsed>
+    <button class="sec-h" type="button"><span class="sec-n">02</span><span class="sec-t">How to read this guide</span><span class="sec-tog"></span></button>
+    <div class="sec-body">
+      <p class="sec-intro">The 2×2 says how hard to think about each decision. The scoring method says how every matrix in section 03 was built. Both are the same on every guide. Fold this section away once you know them.</p>
+      <div class="lbl">The 2×2, reversibility × consequence</div>
+      <table class="matrix">
+        <tr><th style="width:30px"></th><th>Reversible &nbsp;<span style="font-weight:400;text-transform:none">(rollback ≤ ~1h)</span></th><th>Irreversible &nbsp;<span style="font-weight:400;text-transform:none">(data or customer-facing)</span></th></tr>
+        <tr><td class="axis">High stakes</td>
+            <td class="cell-rc"><span class="cell-tag" style="color:var(--rc)">R/C</span>: you pick, the agent ships fast. Rollback is cheap.</td>
+            <td class="cell-ic"><span class="cell-tag" style="color:var(--ic)">I/C</span>: <b>hard stop.</b> No AI default. Sleep on it.</td></tr>
+        <tr><td class="axis">Low stakes</td>
+            <td class="cell-ri"><span class="cell-tag" style="color:var(--ri)">R/I</span>: the agent picks the rec. You rubber-stamp it.</td>
+            <td class="cell-ii"><span class="cell-tag" style="color:var(--ii)">I/I</span>: coin flip. Pick fast and move on.</td></tr>
+      </table>
+
+      
+      <div class="lbl">How each option is scored</div>
+      <div class="method">
+        <div class="mcard"><div class="mh">1 · The scale</div><div>Every option gets a score from 1 to 5 on every criterion. A 5 is always the best outcome for you. A cost or a risk is scored in reverse, so the cheapest or safest option scores 5.</div></div>
+        <div class="mcard"><div class="mh">2 · The bands</div><div>Each criterion states what every score means before any option is scored. A judgment uses Likert bands. A measured quantity uses ranges.</div>
+          <div class="strip"><span>Very low</span><span>Low</span><span>Moderate</span><span>High</span><span>Very high</span></div>
+          <div class="strip"><span>0 to 20</span><span>21 to 40</span><span>41 to 60</span><span>61 to 80</span><span>81 to 100</span></div></div>
+        <div class="mcard"><div class="mh">3 · Weights and total</div><div>Each criterion carries a weight. The weights in one decision add up to 100%. The weighted score is the score times the weight. The total is out of 5.00.</div><div class="formula">score 4 × weight 40% = 1.60</div></div>
+      </div>
+      <div class="method2">
+        <div><b>How the criteria are chosen</b><ol>
+          <li>Start from the user story. Ask what must be true for the "so I can" outcome.</li>
+          <li>Add every rule or limit you have stated, such as a price, a promise, or a deadline.</li>
+          <li>Keep a criterion only if the options score differently on it. A criterion that every option ties on decides nothing.</li>
+          <li>Never let two criteria measure the same thing.</li>
+          <li>Keep three to six criteria.</li></ol></div>
+        <div><b>How the weights and bands are set</b><ol>
+          <li>Rank the criteria first. Then give the top one at least 30%.</li>
+          <li>Take weights from priorities you have stated. Where you have not stated one, the matrix says so.</li>
+          <li>Write the bands before scoring. A range comes from a real figure, such as a price, hours, or a count.</li>
+          <li>Every score carries its basis. Select a score to read it. A score with no basis is flagged as a guess.</li></ol></div>
+        <div><b>How to read the result</b><ol>
+          <li>The matrix supports the recommendation. It does not replace your judgment.</li>
+          <li>Totals within 0.25 of each other are a tie. The top-weighted criterion then decides.</li>
+          <li>If the recommendation is not the matrix leader, the page flags it. The recommendation must then say why.</li>
+          <li>On an I/C decision the matrix is advice only, the same as the recommendation.</li></ol></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" data-sec="s3">
+    <button class="sec-h" type="button"><span class="sec-n">03</span><span class="sec-t">Decisions</span><span class="sec-tog"></span></button>
+    <div class="sec-body">
+      <p class="sec-intro">{{N}} decisions. Accepted decisions fold to their header. Select a header to open it again.</p>
+
+      
+      <section class="decision" data-cell="RC" data-rec="A">
+        <div class="d-head">
+          <span class="d-num">1</span>
+          <span class="d-title">{{QUESTION: one interrogative sentence, ≤12 words, starts How/Which/What/Should/When/Who/Where, ends with "?", one clause. NOT a label.}}</span>
+          <span class="expiry">⏳ decide by {{DATE}}</span>
+          <span class="d-cellbadge badge-RC">R/C</span>
+          <span class="d-tog"></span>
+        </div>
+        <div class="d-body">
+          <div class="problem">
+            <div class="plbl">The problem</div>
+            
+            <div class="userstory">
+              <span class="frame">As</span> {{user}},
+              <span class="frame">I want to</span> {{task}},
+              <span class="frame">so I can</span> {{outcome}},
+              <span class="frame">but I cannot</span> {{obstacle}}.
+              <br><span class="obstacle roadblock">Roadblock, stops progress</span>
+              
+            </div>
+            <details class="spc">
+              <summary>Situation, problem, consequence and options</summary>
+              <ul class="spc">
+                <li><span class="k">Situation</span> <span class="def">what exists today, stated as fact</span><span class="v">{{one or two sentences}}</span></li>
+                <li><span class="k">Problem</span> <span class="def">what is wrong with the situation</span><span class="v">{{one sentence, one defect}}</span></li>
+                <li><span class="k">Consequence</span> <span class="def">what it costs you: time, money, quality or risk</span><span class="v">{{one sentence, concrete about the cost}}</span></li>
+                <li><span class="k">Options</span> <span class="def">what has been proposed</span><span class="v">{{Name them exactly as the options table names them.}}</span></li>
+              </ul>
+              <p class="lapse"><b>If this lapses undecided:</b> {{what happens on its own, and what that costs. "Nothing happens" is rarely true.}}</p>
+            </details>
+          </div>
+
+          <details class="assume">
+            <summary>Assumptions</summary>
+            <ul>
+              <li>{{assumption, and what breaks if it is false}}</li>
+              <li>{{assumption, and what breaks if it is false}}</li>
+            </ul>
+            <div class="crit">The judgment criteria, their weights and their scoring bands are in the decision matrix below.</div>
+          </details>
+
+          <div class="classify">
+            <span class="chip"><b>Reversibility:</b> R, {{one-line reason}}</span>
+            <span class="chip"><b>Consequence:</b> C, {{one-line reason}}</span>
+          </div>
+          
+          <div class="mini"><div class="on RC">R/C</div><div>I/C</div><div>R/I</div><div>I/I</div></div>
+          
+
+          <div class="lbl">Options</div>
+          <div class="optwrap"><table class="opts">
+            <tr><th>Option</th><th>Pros</th><th>Cons</th></tr>
+            <tr data-key="A"><td><b>A. {{Short label}}</b> {{one-line detail, the whole cell goes into the paste-back}}</td><td>{{pros}}</td><td>{{cons}}</td></tr>
+            <tr data-key="B"><td><b>B. {{Short label}}</b> {{one-line detail}}</td><td>{{pros}}</td><td>{{cons}}</td></tr>
+            <tr data-key="C"><td><b>C. {{Short label}}</b> {{one-line detail}}</td><td>{{pros}}</td><td>{{cons}}</td></tr>
+          </table></div>
+
+          <div class="dm">
+            <div class="lbl">Decision matrix</div>
+            <ul class="dm-basis">
+              <li><b>Why these criteria.</b> {{Where each criterion comes from: the user story outcome, a rule you stated, or the consequence line. Name any criterion dropped because every option tied on it. Say whose weights these are.}}</li>
+              <li><b>How the bands were set.</b> {{Which criteria use Likert bands and which use measured ranges, and where each range came from.}}</li>
+            </ul>
+            
+            <div class="dm-wrap"><table class="dm-t">
+              <thead><tr><th class="c">Criterion</th><th class="w">Weight</th><th data-key="A">A</th><th data-key="B">B</th><th data-key="C">C</th></tr></thead>
+              <tbody>
+                <tr data-weight="50"><th class="c"><span class="cn">{{Criterion 1, the one that decides a tie}}</span><small>Likert · {{what "very high" means here}}</small></th><td class="w"></td><td data-score="4" data-why="{{Why A scores 4, the fact, quote, file or figure}}">4</td><td data-score="3" data-why="{{Why B scores 3}}">3</td><td data-score="2" data-why="{{Why C scores 2}}">2</td></tr>
+                <tr data-weight="30"><th class="c"><span class="cn">{{Criterion 2, a measured quantity}}</span><small>Range · {{unit, e.g. $ per buyer}}</small></th><td class="w"></td><td data-score="3" data-why="{{basis}}">3</td><td data-score="5" data-why="{{basis}}">5</td><td data-score="2" data-why="{{basis}}">2</td></tr>
+                <tr data-weight="20"><th class="c"><span class="cn">{{Criterion 3, a cost, scored in reverse}}</span><small>Range · hours to build · fewer is better</small></th><td class="w"></td><td data-score="5" data-why="{{basis}}">5</td><td data-score="2" data-why="{{basis}}">2</td><td data-score="4" data-why="{{basis}}">4</td></tr>
+              </tbody>
+            </table></div>
+            <div class="dm-detail">Select any score to read its basis and what its band means.</div>
+            <details class="bands">
+              <summary>Scoring bands · what 1 to 5 means for each criterion</summary>
+              <div class="dm-wrap"><table class="bands-t">
+                <thead><tr><th>Criterion</th><th>1 · worst</th><th>2</th><th>3</th><th>4</th><th>5 · best</th></tr></thead>
+                <tbody>
+                  <tr><th>{{Criterion 1, the one that decides a tie}}</th><td><b>Very low</b> {{what a 1 looks like}}</td><td><b>Low</b> {{…}}</td><td><b>Moderate</b> {{…}}</td><td><b>High</b> {{…}}</td><td><b>Very high</b> {{what a 5 looks like}}</td></tr>
+                  <tr><th>{{Criterion 2, a measured quantity}}</th><td><b>0 to 20</b> {{…}}</td><td><b>21 to 40</b> {{…}}</td><td><b>41 to 60</b> {{…}}</td><td><b>61 to 80</b> {{…}}</td><td><b>81 to 100</b> {{…}}</td></tr>
+                  <tr><th>{{Criterion 3, a cost, scored in reverse}}</th><td><b>More than 16 h</b> A new subsystem, or changes on several money paths.</td><td><b>9 to 16 h</b> About two days of build and test.</td><td><b>4 to 8 h</b> About one day.</td><td><b>1 to 3 h</b> A small change.</td><td><b>0 h</b> Nothing to build.</td></tr>
+                </tbody>
+              </table></div>
+            </details>
+          </div>
+
+          <div class="rec"><b>Recommendation:</b> {{pick}}, {{the reason, tied to the top-weighted criterion. If it is not the matrix leader, say why here.}}</div>
+          <label class="nlabel">Anything to add?<textarea class="notes" placeholder="Optional · conditions, caveats, or what info you need"></textarea></label>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <div id="final"></div>
+</div>
+
+<footer>
+  {{TITLE}} &bull; {{PROJECT}} decision guide v4 &bull; mirror to {{TRACKER}} &bull; log in the current sitrep<br>
+  Your compiled answer block is generated below, copy it straight out and paste it back.
+</footer>
+
+<script>
+
+(function(){
+  "use strict";
+  
+  const DECISION_LABEL = "{{TITLE}}";
+  
+  const NEAR_TIE = 0.25;
+
+  const SEC_KEY = 'dg-sections:' + location.pathname;
+  let secState = {}; try { secState = JSON.parse(localStorage.getItem(SEC_KEY)) || {}; } catch(e) {}
+  document.querySelectorAll('.sec').forEach(sec=>{
+    const k = sec.dataset.sec;
+    if (secState[k] === false || (secState[k] === undefined && sec.hasAttribute('data-collapsed'))) sec.classList.add('collapsed');
+    sec.querySelector('.sec-h').addEventListener('click',()=>{
+      sec.classList.toggle('collapsed');
+      secState[k] = !sec.classList.contains('collapsed');
+      try { localStorage.setItem(SEC_KEY, JSON.stringify(secState)); } catch(e) {}
+    });
+  });
+
+  const decisions = Array.from(document.querySelectorAll('.decision'));
+  const TOTAL = decisions.length;
+  const pcount = document.getElementById('pcount'), pfill = document.getElementById('pfill');
+  const vchip = document.getElementById('vchip'), finalEl = document.getElementById('final');
+  const answers = new Array(TOTAL).fill(null);
+  const clean = s => (s || '').replace(/\s+/g,' ').trim();
+  const f2 = n => n.toFixed(2);
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  function el(tag,cls,text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function btn(label,cls,fn){ const b = el('button','gbtn ' + cls, label); b.type = 'button'; b.addEventListener('click',fn); return b; }
+
+  decisions.forEach((d,i)=>{
+    const options = Array.from(d.querySelectorAll('table.opts tr[data-key]')).map(tr=>({
+      key: tr.dataset.key,
+      short: clean(tr.querySelector('td b') && tr.querySelector('td b').textContent) || tr.dataset.key,
+      full: clean(tr.dataset.opt || (tr.querySelector('td') && tr.querySelector('td').textContent))
+    }));
+    d._options = options;
+    d._rec = options.find(o => o.key === d.dataset.rec) || null;
+    d._m = buildMatrix(d);
+    const recBox = d.querySelector('.rec');
+    if (recBox && d._m) {
+      const agrees = d._m.leader && d._rec && d._m.leader.key === d._rec.key;
+      const line = el('div','rec-m' + (agrees || !d._rec ? '' : ' differs'),
+        'Matrix: ' + d._m.line + (d._rec ? (agrees ? '. The recommendation is the matrix leader.' : '. The recommendation is NOT the matrix leader. The reason above must say why.') : ''));
+      recBox.appendChild(line);
+    }
+    buildGate(d,i);
+    d.querySelector('.d-head').addEventListener('click',()=>d.classList.toggle('collapsed'));
+    d.querySelectorAll('.d-body textarea.notes').forEach(t=>t.addEventListener('input',renderFinal));
+  });
+
+  function buildMatrix(d){
+    const dm = d.querySelector('.dm'); if (!dm) return null;
+    const t = dm.querySelector('table.dm-t'); if (!t) return null;
+    const heads = Array.from(t.querySelectorAll('thead th[data-key]'));
+    const keys = heads.map(th => th.dataset.key);
+    const bandRows = Array.from(dm.querySelectorAll('table.bands-t tbody tr'));
+    const rows = Array.from(t.querySelectorAll('tbody tr'));
+    const totals = keys.map(()=>0), complete = keys.map(()=>true);
+    const detail = dm.querySelector('.dm-detail');
+    let wsum = 0, noBasis = 0, bad = 0;
+    rows.forEach((tr,j)=>{
+      const w = parseFloat(tr.dataset.weight) || 0; wsum += w;
+      const crit = clean(tr.querySelector('.cn') ? tr.querySelector('.cn').textContent : tr.querySelector('th').textContent);
+      const wc = tr.querySelector('td.w'); if (wc) wc.textContent = w + '%';
+      const bands = bandRows[j] ? Array.from(bandRows[j].querySelectorAll('td')) : [];
+      Array.from(tr.querySelectorAll('td[data-score]')).forEach((td,k)=>{
+        const raw = (td.dataset.score || '').trim();
+        if (!raw) { complete[k] = false; td.className = 'sc-na'; td.innerHTML = '<span class="sc">, </span><span class="bd">not scored</span>'; return; }
+        const s = parseInt(raw,10);
+        if (!(s >= 1 && s <= 5) || String(s) !== raw) bad++;
+        const sc = Math.min(5, Math.max(1, s || 1));
+        const band = bands[sc-1];
+        const bl = band && band.querySelector('b') ? clean(band.querySelector('b').textContent) : '';
+        const bdesc = band ? clean(band.textContent) : '';
+        const wv = sc * w / 100; totals[k] += wv;
+        const why = clean(td.dataset.why); if (!why) noBasis++;
+        td.className = 's' + sc; td.tabIndex = 0;
+        td.title = keys[k] + ' · ' + crit + ': ' + sc + ' of 5';
+        td.innerHTML = '<span class="sc">' + sc + '</span><span class="bd">' + esc(bl) + '</span><span class="wv">×' + w + '% = ' + f2(wv) + '</span>';
+        const show = ()=>{
+          dm.querySelectorAll('td.on').forEach(x=>x.classList.remove('on')); td.classList.add('on');
+          detail.innerHTML = '<b>' + esc(keys[k]) + ' · ' + esc(crit) + ': ' + sc + ' of 5' + (bl ? ' (' + esc(bl) + ')' : '') + '.</b> ' +
+            (why ? esc(why) : '<span class="nob">No basis stated. Treat this score as a guess.</span>') +
+            (bdesc ? '<div class="bdef">Band ' + sc + ' means: ' + esc(bdesc) + '</div>' : '');
+        };
+        td.addEventListener('click',show);
+        td.addEventListener('keydown',e=>{ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } });
+      });
+    });
+    const scored = keys.map((k,x)=>({key:k, total: complete[x] ? totals[x] : null}));
+    const ranked = scored.filter(o => o.total !== null).sort((a,b)=>b.total - a.total);
+    const leader = ranked[0] || null;
+    const rec = d._rec;
+    const ord = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+    heads.forEach(th=>{
+      if (leader && th.dataset.key === leader.key) th.classList.add('lead');
+      if (rec && th.dataset.key === rec.key) th.appendChild(el('small','','★ rec'));
+    });
+    const tf = el('tfoot'), tr = el('tr');
+    tr.appendChild(el('th','c','Weighted total (out of 5.00)'));
+    tr.appendChild(el('td','w', wsum + '%'));
+    scored.forEach(o=>{
+      const td = el('td');
+      if (o.total === null) td.innerHTML = '<span class="tot">, </span><span class="rank">not scored</span>';
+      else {
+        const r = ranked.indexOf(o) + 1;
+        td.innerHTML = '<span class="tot">' + f2(o.total) + '</span><span class="tbar"><i style="width:' + (o.total/5*100) + '%"></i></span><span class="rank">' + ord(r) + (r === 1 ? ' · leader' : '') + '</span>';
+        if (leader && o.key === leader.key) td.classList.add('lead');
+      }
+      tr.appendChild(td);
+    });
+    tf.appendChild(tr); t.appendChild(tf);
+    const checks = [];
+    checks.push(Math.round(wsum) === 100 ? ['ok','Weights add up to 100%'] : ['warn','Weights add up to ' + wsum + '%, not 100%']);
+    if (bad) checks.push(['warn', bad + ' score(s) fall outside the 1 to 5 scale']);
+    checks.push(noBasis ? ['warn', noBasis + ' score(s) have no stated basis'] : ['ok','Every score states its basis']);
+    if (leader && rec) {
+      checks.push(leader.key === rec.key ? ['ok','The recommendation is the matrix leader'] : ['warn','The recommendation (' + rec.key + ') is not the matrix leader (' + leader.key + ')']);
+      const second = ranked[1];
+      if (second && leader.total - second.total < NEAR_TIE) checks.push(['warn','Near tie: ' + leader.key + ' and ' + second.key + ' are within ' + f2(NEAR_TIE) + '. The top-weighted criterion decides.']);
+    }
+    const unscored = scored.filter(o => o.total === null).map(o => o.key);
+    if (unscored.length) checks.push(['info', unscored.join(', ') + ' not scored']);
+    const cw = el('div','dm-checks');
+    checks.forEach(c=>cw.appendChild(el('span',c[0], (c[0] === 'ok' ? '✓ ' : c[0] === 'warn' ? '⚠ ' : '') + c[1])));
+    (dm.querySelector('.dm-detail') || t).after(cw);
+    let line = ranked.map(o => o.key + ' ' + f2(o.total)).join(' · ') + ' (out of 5.00)';
+    if (unscored.length) line += ' · not scored: ' + unscored.join(', ');
+    const byKey = {}; scored.forEach(o => byKey[o.key] = o.total);
+    return {line, leader, byKey};
+  }
+
+  function buildGate(d,i){
+    const rec = d._rec;
+    const gate = el('div','gate');
+    gate.appendChild(el('div','gate-q','Your answer?'));
+    const btns = el('div','gate-btns');
+    btns.appendChild(btn('✅ Accept rec' + (rec ? ' (' + rec.key + ')' : ''),'accept',()=>record(i,'accept',rec ? rec.full : '(no recommendation)', rec && rec.key)));
+    btns.appendChild(btn('🔄 Choose another','other',()=>toggleOther(i)));
+    btns.appendChild(btn('❓ Need info','info',()=>record(i,'info')));
+    btns.appendChild(btn('⏸️ Defer','defer',()=>record(i,'defer')));
+    gate.appendChild(btns);
+    const pick = el('div','otherpick');
+    pick.appendChild(el('div','ph','Pick the option you want instead:'));
+    const row = el('div','opts-row');
+    let ownBox;
+    d._options.forEach(o=>{
+      if (rec && o.key === rec.key) return;
+      const b = el('button','opt', o.short); b.type = 'button';
+      if (d._m && d._m.byKey[o.key] != null) b.appendChild(el('small','', f2(d._m.byKey[o.key])));
+      b.addEventListener('click',()=>{ row.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel')); ownBox.value = ''; b.classList.add('sel'); record(i,'other',o.full,o.key); });
+      row.appendChild(b);
+    });
+    pick.appendChild(row);
+    
+    const own = el('div','ownopt');
+    own.appendChild(el('label','','✍️ Other, none of these. Write your own:'));
+    ownBox = document.createElement('textarea'); ownBox.rows = 2;
+    ownBox.placeholder = 'Your option, in your own words. It goes into the paste-back exactly as typed.';
+    own.appendChild(ownBox);
+    own.appendChild(el('div','ownhint','Recorded as you type. Select the button when you are done to fold this decision and open the next one.'));
+    const useRow = el('div','row');
+    const use = el('button','use', i < TOTAL - 1 ? 'Use my option · next decision →' : 'Use my option · go to answers →');
+    use.type = 'button'; use.disabled = true;
+    use.addEventListener('click',()=>{
+      const v = ownBox.value.trim(); if (!v) return;
+      record(i,'own',v);
+      d.classList.add('collapsed');
+      goNext(i);
+    });
+    useRow.appendChild(use); own.appendChild(useRow);
+    ownBox.addEventListener('input',()=>{
+      const v = ownBox.value.trim();
+      use.disabled = !v;
+      row.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+      if (v) record(i,'own',v); else clearAnswer(i);
+    });
+    pick.appendChild(own);
+    gate.appendChild(pick);
+    const ans = el('div','answered'); ans.style.display = 'none';
+    gate.appendChild(ans);
+    d.appendChild(gate);
+    d._pick = pick; d._ans = ans;
+  }
+
+  
+  function goNext(i){
+    let j = -1;
+    for (let k = i + 1; k < TOTAL; k++) if (!answers[k]) { j = k; break; }
+    if (j === -1 && i + 1 < TOTAL) j = i + 1;
+    const target = j === -1 ? finalEl : decisions[j];
+    if (j !== -1) decisions[j].classList.remove('collapsed');
+    const sec = target.closest('.sec'); if (sec) sec.classList.remove('collapsed');
+    landUnderBar(target);
+  }
+
+  
+  const reducedMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let scrollTok = 0;
+  function landUnderBar(target){
+    const tok = ++scrollTok;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if (tok !== scrollTok) return;
+      const bar = document.querySelector('.progress');
+      const top = target.getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight : 0) - 12;
+      window.scrollTo({top: Math.max(0, top), behavior: reducedMotion ? 'auto' : 'smooth'});
+    }));
+  }
+
+  function toggleOther(i){
+    const d = decisions[i];
+    d._pick.classList.toggle('show');
+    d.querySelectorAll('.gate-btns .gbtn').forEach(b=>b.classList.remove('sel'));
+    d.querySelector('.gbtn.other').classList.add('sel');
+  }
+  function clearAnswer(i){ answers[i] = null; decisions[i]._ans.style.display = 'none'; update(); }
+
+  function record(i,kind,choice,key){
+    const d = decisions[i];
+    d.querySelectorAll('.gate-btns .gbtn').forEach(b=>b.classList.remove('sel'));
+    const map = {accept:'.accept',other:'.other',own:'.other',info:'.info',defer:'.defer'};
+    d.querySelector('.gbtn' + map[kind]).classList.add('sel');
+    if (kind !== 'other' && kind !== 'own') d._pick.classList.remove('show');
+    let txt, chip, cleared = true;
+    if (kind === 'accept') { txt = '✅ Accepted recommendation: ' + choice; chip = 'Accepted ' + key; }
+    else if (kind === 'other') { txt = '🔄 Chose instead: ' + choice; chip = 'Chose ' + key; }
+    else if (kind === 'own') { txt = '✍️ Wrote their own option: ' + choice; chip = 'Own option'; }
+    else if (kind === 'info') { txt = '❓ Need more info before deciding'; chip = 'Need info'; cleared = false; }
+    else { txt = '⏸️ Deferred'; chip = 'Deferred'; cleared = false; }
+    answers[i] = {kind, choice, key, txt, chip, cleared};
+    d._ans.style.display = 'block'; d._ans.textContent = txt;
+    d._ans.style.color = cleared ? 'var(--pass)' : 'var(--warn)';
+    update();
+    
+    if (kind === 'accept' || kind === 'other') { d.classList.add('collapsed'); goNext(i); }
+  }
+
+  function update(){
+    decisions.forEach((d,i)=>{
+      const a = answers[i];
+      const num = d.querySelector('.d-num');
+      num.className = 'd-num' + (a ? (a.cleared ? ' done' : ' open') : '');
+      num.textContent = a ? (a.cleared ? '✓' : '…') : (i+1);
+      let c = d.querySelector('.d-head .done-chip');
+      if (a) { if (!c) { c = el('span','done-chip'); d.querySelector('.d-tog').before(c); } c.className = 'done-chip' + (a.cleared ? '' : ' open'); c.textContent = a.chip; }
+      else if (c) c.remove();
+    });
+    const done = answers.filter(a => a && a.cleared).length, touched = answers.filter(Boolean).length;
+    pcount.textContent = done + ' of ' + TOTAL + ' decided';
+    pfill.style.width = (TOTAL ? done/TOTAL*100 : 0) + '%';
+    if (done === TOTAL && TOTAL) { vchip.textContent = 'All decided'; vchip.style.background = 'var(--pass-bg)'; vchip.style.color = 'var(--pass)'; }
+    else { vchip.textContent = touched ? 'In progress' : 'Awaiting decisions'; vchip.style.background = 'var(--accent-soft)'; vchip.style.color = 'var(--accent)'; }
+    renderFinal();
+  }
+
+  function renderFinal(){
+    if (answers.every(a => a === null)) { finalEl.style.display = 'none'; return; }
+    const L = ['Decisions, ' + DECISION_LABEL, ''];
+    decisions.forEach((d,i)=>{
+      const a = answers[i];
+      L.push((i+1) + '. ' + clean(d.querySelector('.d-title').textContent));
+      L.push('   → ' + (a ? a.txt : '(not answered)'));
+      if (d._m) {
+        let m = '   Matrix: ' + d._m.line;
+        if (a && a.key && d._m.leader && a.key !== d._m.leader.key) m += ' · You chose ' + a.key + ' over the matrix leader ' + d._m.leader.key + '.';
+        L.push(m);
+      }
+      const n = Array.from(d.querySelectorAll('.d-body textarea.notes')).map(t => t.value.trim()).filter(Boolean).join('\n');
+      if (n) L.push('   Note: ' + n.split('\n').join('\n         '));
+      L.push('');
+    });
+    const out = L.join('\n').trim();
+    const allClear = answers.every(a => a && a.cleared);
+    finalEl.className = allClear ? '' : 'blocked';
+    finalEl.style.display = 'block';
+    finalEl.innerHTML = '<div class="final-bar"><h2>' + (allClear ? '✓ All decisions made' : 'Answers so far') + '</h2><button class="copy-btn" type="button">Copy answer block</button></div>' +
+      '<div class="summary">' + (allClear ? 'Copy this and paste it back to the agent. It will act on it.' : 'Some are still ❓ or ⏸️ or unanswered. The agent stays blocked on those. Copy what you have whenever ready.') + '</div>' +
+      '<pre class="out"></pre>';
+    const pre = finalEl.querySelector('pre.out'); pre.textContent = out;
+    const cb = finalEl.querySelector('.copy-btn');
+    cb.addEventListener('click',()=>{
+      const ok = ()=>{ cb.textContent = 'Copied ✓'; setTimeout(()=>cb.textContent = 'Copy answer block',1400); };
+      const fallback = ()=>{ const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand('copy'); ok(); } catch(e) { cb.textContent = 'Selected · press Ctrl/Cmd+C'; } };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(out).then(ok, fallback); else fallback();
+    });
+  }
+
+  update();
+})();
+</script>
+</body>
+</html>

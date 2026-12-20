@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Discovery: {{TITLE}}</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --ink2:#3d3d3a; --bg:#f9f9f7; --card:#ffffff; --border:#e2e2dd; --soft:#f4f4f0;
+    --accent:#4a3aff; --accent-soft:#ece9ff;
+    --pass:#1d7a3a; --pass-bg:#e6f5eb; --pass-bd:#a7d5b7;
+    --warn:#b45309; --warn-bg:#fef3c7; --warn-bd:#fcd96b;
+    --fail:#b91c1c; --fail-bg:#fee2e2; --fail-bd:#f5a3a3;
+    --muted:#6b7280; --code-bg:#0f1320; --code-ink:#e8ecff; --field:#fffdf8;
+    --mono:'Courier New',monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ink:#e9e9e4; --ink2:#c4c4be; --bg:#141414; --card:#1e1e1e; --border:#333330; --soft:#262624;
+      --accent:#9d92ff; --accent-soft:#2a2547;
+      --pass:#6ede93; --pass-bg:#12301d; --pass-bd:#2c6b42;
+      --warn:#f5c451; --warn-bg:#3a2a08; --warn-bd:#7a5c14;
+      --fail:#ff8f8f; --fail-bg:#3a1414; --fail-bd:#7a2626;
+      --muted:#9aa0aa; --code-bg:#0b0d16; --field:#1a1916;
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding:0 0 120px}
+  button{font-family:inherit}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 22px}
+  h1{font-size:1.55rem;font-weight:800;letter-spacing:-.01em;text-wrap:pretty}
+  .subtitle{color:var(--muted);font-size:.95rem;margin:4px 0 18px;text-wrap:pretty}
+  code{background:var(--soft);border:1px solid var(--border);padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:.85em}
+
+  .progress{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--border)}
+  .progress-inner{max-width:920px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .pcount{font-size:.82rem;font-weight:700;color:var(--muted);white-space:nowrap}
+  .pbar{flex:1;min-width:160px;height:9px;background:var(--border);border-radius:99px;overflow:hidden}
+  .pbar > span{display:block;height:100%;width:0;background:var(--accent);transition:width .35s ease}
+  .round-chip{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:99px;white-space:nowrap;background:var(--accent-soft);color:var(--accent)}
+
+  .meta-table{width:100%;border-collapse:collapse;font-size:.88rem;margin:8px 0 18px;background:var(--card);border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+  .meta-table td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  .meta-table tr:last-child td{border-bottom:none}
+  .meta-table td:first-child{font-weight:700;width:150px;background:var(--soft)}
+
+  
+  .funnel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:0 0 22px}
+  .fstep{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px 8px 8px;text-align:center;position:relative}
+  .fstep .fn{display:block;font-family:var(--mono);font-size:.68rem;font-weight:800;color:var(--muted)}
+  .fstep .ft{display:block;font-size:.8rem;font-weight:800;line-height:1.25}
+  .fstep .fd{display:block;font-size:.68rem;color:var(--muted);line-height:1.3;margin-top:2px}
+  .fstep.past{background:var(--pass-bg);border-color:var(--pass-bd)}
+  .fstep.past .fn{color:var(--pass)}
+  .fstep.now{background:var(--accent);border-color:var(--accent);color:#fff}
+  .fstep.now .fn,.fstep.now .fd{color:#fff;opacity:.85}
+  @media (max-width:640px){ .funnel{grid-template-columns:repeat(3,minmax(0,1fr))} }
+
+  
+  .sec{margin-bottom:18px}
+  .sec-h{display:flex;align-items:baseline;gap:10px;width:100%;background:none;border:none;border-bottom:1px solid var(--border);padding:8px 0;margin:0 0 12px;cursor:pointer;text-align:left;color:inherit}
+  .sec-n{font-size:.74rem;font-weight:800;color:var(--accent);font-family:var(--mono)}
+  .sec-t{font-size:1.2rem;font-weight:800}
+  .sec-tog{margin-left:auto;font-size:.8rem;font-weight:700;color:var(--accent);white-space:nowrap}
+  .sec-tog::before{content:"▴ Collapse"}
+  .sec.collapsed .sec-tog::before{content:"▾ Expand"}
+  .sec.collapsed .sec-body{display:none}
+  .sec-intro{margin:0 0 12px;font-size:.92rem;color:var(--ink2);max-width:720px}
+
+  .intro{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:16px 18px;margin-bottom:12px}
+  .intro h2{font-size:1rem;margin-bottom:6px}
+  .intro p{margin-bottom:8px;font-size:.93rem}
+  .intro p:last-child{margin-bottom:0}
+  .intro ul{margin:4px 0 0 1.2em;font-size:.92rem}
+  .intro li{margin:3px 0}
+
+  details.gloss{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:2px 18px;margin:0 0 8px}
+  details.gloss summary{cursor:pointer;font-weight:800;padding:12px 0;font-size:.92rem}
+  details.gloss table{width:100%;border-collapse:collapse;font-size:.86rem;margin:2px 0 14px}
+  details.gloss th,details.gloss td{border-bottom:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top}
+  details.gloss th{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  details.gloss td:first-child{font-weight:800;color:var(--accent);white-space:nowrap}
+
+  
+  .known{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;font-size:.88rem}
+  .known th{background:var(--soft);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:8px 10px;font-weight:800}
+  .known td{border-top:1px solid var(--border);padding:9px 10px;vertical-align:top}
+  .known .kid{font-family:var(--mono);font-weight:800;color:var(--muted);white-space:nowrap}
+  .known .ksrc{font-size:.78rem;color:var(--muted);font-family:var(--mono);word-break:break-word}
+  .basis{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:2px 8px;border-radius:99px;white-space:nowrap}
+  .basis.confirmed{background:var(--pass-bg);color:var(--pass)}
+  .basis.inferred{background:var(--warn-bg);color:var(--warn)}
+  .wrongbtn{margin-top:6px;font-size:.74rem;font-weight:800;cursor:pointer;padding:3px 9px;border-radius:6px;border:1px solid var(--fail-bd);background:transparent;color:var(--fail)}
+  .wrongbtn.on{background:var(--fail);color:#fff;border-color:var(--fail)}
+  .known tr.wrong td{background:var(--fail-bg)}
+  .fix{display:none;margin-top:7px}
+  .fix.show{display:block}
+
+  
+  .q{background:var(--card);border:1px solid var(--border);border-radius:10px;margin:14px 0;overflow:hidden}
+  .q-head{display:flex;align-items:flex-start;gap:12px;padding:15px 18px 6px}
+  .q-num{flex-shrink:0;min-width:30px;height:30px;padding:0 6px;border-radius:99px;display:grid;place-items:center;font-weight:800;font-size:.72rem;font-family:var(--mono);background:var(--accent-soft);color:var(--accent)}
+  .q.done .q-num{background:var(--pass);color:#fff}
+  .q-text{flex:1;font-weight:800;font-size:1.06rem;line-height:1.4}
+  .q-from{display:inline-block;margin-top:5px;font-size:.7rem;font-weight:800;letter-spacing:.03em;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--muted);border:1px solid var(--border)}
+  .q-body{padding:4px 18px 16px 60px}
+  @media (max-width:640px){ .q-body{padding-left:18px} }
+  .lbl{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:10px 0 3px}
+  .q-why{font-size:.9rem;color:var(--ink2)}
+  .q-prompts{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+  .q-prompts span{font-size:.76rem;padding:3px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:700}
+  textarea.ans{width:100%;min-height:96px;margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.92rem;line-height:1.55;background:var(--field);color:var(--ink);resize:vertical}
+  textarea.ans:focus,textarea.fixta:focus,textarea.extra:focus{outline:2px solid var(--accent);outline-offset:1px}
+  textarea.fixta,textarea.extra{width:100%;min-height:56px;padding:8px 10px;border:1px solid var(--border);border-radius:7px;font-family:inherit;font-size:.88rem;background:var(--field);color:var(--ink);resize:vertical}
+  details.guess{margin-top:10px;background:var(--soft);border:1px solid var(--border);border-radius:8px;padding:8px 12px}
+  details.guess summary{cursor:pointer;font-size:.82rem;font-weight:800;color:var(--accent)}
+  details.guess p{font-size:.88rem;margin-top:6px;color:var(--ink2)}
+  .status{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .sbtn{font-size:.78rem;font-weight:800;cursor:pointer;padding:6px 11px;border-radius:7px;border:1.5px solid var(--border);background:var(--card);color:var(--ink2)}
+  .sbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .sbtn.sel.answered{background:var(--pass);border-color:var(--pass);color:#fff}
+  .sbtn.sel.guess{background:var(--accent);border-color:var(--accent);color:#fff}
+  .sbtn.sel.unknown{background:var(--warn);border-color:var(--warn);color:#fff}
+  .sbtn.sel.skip{background:var(--muted);border-color:var(--muted);color:#fff}
+  .sbtn[disabled]{opacity:.45;cursor:not-allowed}
+
+  
+  .ready{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .rbtn{flex:1;min-width:240px;text-align:left;cursor:pointer;padding:12px 14px;border-radius:9px;border:2px solid var(--border);background:var(--card);color:var(--ink)}
+  .rbtn b{display:block;font-size:.92rem}
+  .rbtn small{display:block;font-size:.8rem;color:var(--muted);margin-top:2px}
+  .rbtn.sel{border-color:var(--accent);background:var(--accent-soft)}
+
+  details.hist{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:2px 18px;margin:8px 0}
+  details.hist summary{cursor:pointer;font-weight:800;padding:11px 0;font-size:.9rem}
+  details.hist ol{margin:0 0 12px 1.3em;font-size:.88rem}
+
+  
+  .compile{margin-top:24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .compile button{font-weight:800;cursor:pointer;padding:10px 18px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-size:.92rem}
+  .compile .hint{font-size:.84rem;color:var(--muted)}
+  #final{display:none;margin-top:16px;border-radius:12px;padding:20px 22px;border:2px solid var(--pass);background:var(--pass-bg)}
+  #final.partial{border-color:var(--warn);background:var(--warn-bg)}
+  .final-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  #final h2{font-size:1.15rem;color:var(--pass);flex:1;min-width:200px}
+  #final.partial h2{color:var(--warn)}
+  .copy-btn{background:var(--ink);color:var(--bg);border:none;border-radius:7px;font-size:.84rem;font-weight:800;padding:9px 16px;cursor:pointer}
+  pre.out{background:var(--code-bg);color:var(--code-ink);padding:16px 18px;border-radius:8px;font-family:var(--mono);font-size:.82rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+  footer{max-width:920px;margin:40px auto 0;padding:16px 22px 0;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<div class="progress">
+  <div class="progress-inner">
+    <span class="pcount" id="pcount">0 of 0 answered</span>
+    <span class="pbar"><span id="pfill"></span></span>
+    <span class="round-chip" id="rchip">Round 1</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <h1>Discovery: {{TITLE}}</h1>
+  <p class="subtitle">{{SUBTITLE: the framing question, e.g. "What must I know before I write the journal design brief?"}}</p>
+
+  <table class="meta-table">
+    <tr><td>Project</td><td>{{PROJECT}}</td></tr>
+    <tr><td>The task</td><td>{{TASK: the deliverable the agent will produce once we agree, e.g. "the design brief for the daily journal"}}</td></tr>
+    <tr><td>Paused at</td><td>{{PAUSED_AT: the exact step the agent stopped at, and why it stopped}}</td></tr>
+    <tr><td>This round</td><td id="mround">-</td></tr>
+    <tr><td>Your job</td><td>Answer each question in your own words. A short answer with one example beats a long answer with none. If you have no answer, pick <b>Use your guess</b>, <b>Do not know yet</b> or <b>Not relevant</b>. Then copy the answer block at the bottom and paste it back.</td></tr>
+  </table>
+
+  <div class="funnel" id="funnel"></div>
+
+  <section class="sec" data-sec="s1">
+    <button class="sec-h" type="button"><span class="sec-n">01</span><span class="sec-t">Context</span><span class="sec-tog"></span></button>
+    <div class="sec-body">
+      <div class="intro">
+        <h2>The problem</h2>
+        
+        <p>{{SITUATION: what exists today, stated as fact.}}
+           {{PROBLEM: the gap: what the agent cannot work out alone.}}
+           {{CONSEQUENCE: what a guess would cost: rework, a wrong build, a todo box in a finished file.}}
+           {{OPTIONS: how many rounds this probably takes, and that it ends in a decision guide for any open question, then a backbrief explainer you approve.}}</p>
+      </div>
+
+      <h3 class="lbl">What I already know, correct anything that is wrong</h3>
+      <p class="sec-intro">These are the facts I am working from. A <b>confirmed</b> fact is written down by you or by a ruling. An <b>inferred</b> fact is my reading. Mark any wrong one and say what is true. I will not ask about anything on this list.</p>
+      <table class="known" id="known">
+        <thead><tr><th style="width:48px">ID</th><th>Fact</th><th style="width:30%">Source</th></tr></thead>
+        <tbody></tbody>
+      </table>
+
+      <details class="gloss">
+        <summary>📖 Glossary, every term and acronym on this page</summary>
+        <table>
+          <thead><tr><th>Term</th><th>Stands for</th><th>What it means here</th></tr></thead>
+          <tbody>
+            <tr><td>Discovery</td><td>-</td><td>The question rounds that come before a piece of work, so the agent builds what you meant and not what it guessed.</td></tr>
+            <tr><td>Backbrief</td><td>-</td><td>A backbrief is an explainer in which the agent briefs its understanding of the work back to you. You approve or correct it before any work starts. It uses your own words where possible.</td></tr>
+            <tr><td>{{term}}</td><td>{{stands for, or,}}</td><td>{{what it means in this project}}</td></tr>
+          </tbody>
+        </table>
+      </details>
+
+      <details class="hist" id="histwrap">
+        <summary>🗂 Earlier rounds</summary>
+        <ol id="hist"></ol>
+      </details>
+    </div>
+  </section>
+
+  <section class="sec" data-sec="s2">
+    <button class="sec-h" type="button"><span class="sec-n">02</span><span class="sec-t">How this works</span><span class="sec-tog"></span></button>
+    <div class="sec-body">
+      <div class="intro">
+        <h2>A few broad questions first, then narrower ones</h2>
+        <ul>
+          <li><b>Each round asks 3 to 5 questions.</b> Your answers decide the next round. A detailed answer lets me skip a round.</li>
+          <li><b>Every question says why I am asking.</b> If the reason does not hold, pick <b>Not relevant</b>. That answer is useful too.</li>
+          <li><b>Every question shows my guess.</b> Open it only if you want to. Pick <b>Use your guess</b> to accept it as it stands.</li>
+          <li><b>Do not know yet</b> is a real answer. I will turn it into research, an experiment, or a later question.</li>
+          <li><b>The rounds end in a decision guide, then a backbrief.</b> Any question still open comes to you first in one decision guide with my recommendation. Then I send an explainer deck that states what I will build. It has no open questions, only an Approve and a Reject button. Nothing gets built until you press Approve.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" data-sec="s3">
+    <button class="sec-h" type="button"><span class="sec-n">03</span><span class="sec-t">Questions</span><span class="sec-tog"></span></button>
+    <div class="sec-body">
+      <div id="questions"></div>
+
+      <h3 class="lbl">What did I not ask?</h3>
+      <p class="sec-intro">Write anything I should know that no question covered. Also write anything you do <b>not</b> want in the result.</p>
+      <textarea class="extra" id="extra" placeholder="Optional."></textarea>
+
+      <h3 class="lbl">What should happen next?</h3>
+      <div class="ready" id="ready">
+        <button class="rbtn" type="button" data-v="more"><b>Ask me more questions</b><small>Some of this is still unclear. Narrow it down further.</small></button>
+        <button class="rbtn" type="button" data-v="backbrief"><b>Show me the backbrief</b><small>I think you have enough. Send any open questions as a decision guide, then the explainer for me to approve.</small></button>
+      </div>
+
+      <div class="compile">
+        <button id="compile" type="button">Compile my answers</button>
+        <span class="hint" id="chint">Your typing is saved in this browser as you go.</span>
+      </div>
+      <div id="final">
+        <div class="final-bar"><h2 id="ftitle">Answers ready</h2><button class="copy-btn" id="copy" type="button">Copy answer block</button></div>
+        <pre class="out" id="out"></pre>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>Discovery template, version 2 · {{DATE}} · one file per round · the next round or the backbrief explainer follows your paste-back.</footer>
+
+<script>
+
+
+const LABEL = "{{SLUG}}";            // used in the paste-back header and as the save key
+const ROUND = 1;                     // 1, 2, 3 ...
+const STAGE = "outcome";             // "outcome" | "shape". Specifics is a decision guide, not a round of this page.
+
+
+const KNOWN = [
+  { id:"K1", fact:"EXAMPLE, The deliverable is a design prompt that a designer will run in one session.",
+    source:"EXAMPLE, the task request, 2026-10-18", basis:"confirmed" },
+  { id:"K2", fact:"EXAMPLE, The design has to fit inside the app shell that was drawn on October 7.",
+    source:"EXAMPLE, 04 Design Assets/2026-10-07-settings-redesign/", basis:"inferred" }
+];
+
+
+const QUESTIONS = [
+  { id:"R1-Q1",
+    q:"What should a member be able to do when this is finished?",
+    why:"This sets the scope of every screen. Anything that does not serve this outcome gets cut.",
+    from:"",
+    guess:"EXAMPLE, Log one day in about two minutes and see the score move the next morning.",
+    prompts:["one concrete example","who the member is","what done looks like"] },
+  { id:"R1-Q2",
+    q:"What would make you reject the result on sight?",
+    why:"A clear no-go list stops me from drawing something you throw away.",
+    from:"",
+    guess:"EXAMPLE, It looks like a diary or a meditation app.",
+    prompts:["a look to avoid","a word to avoid","a past attempt that failed"] },
+  { id:"R1-Q3",
+    q:"Who else has to accept this, and what do they care about?",
+    why:"A second reviewer changes the format and the level of detail.",
+    from:"",
+    guess:"EXAMPLE, Only you. No one else reviews it before it ships.",
+    prompts:["a name or a role","what they check first"] }
+];
+
+
+const HISTORY = [
+];
+
+
+const STAGES = [
+  ["outcome","Outcome","why, for whom, done"],
+  ["shape","Shape","parts, limits, order"],
+  ["specifics","Specifics","the details left"],
+  ["backbrief","Backbrief","an explainer you check"],
+  ["approve","Approve","you say go"],
+  ["build","Build","the agent proceeds"]
+];
+const STATUS = [["answered","Answered"],["guess","Use your guess"],["unknown","Do not know yet"],["skip","Not relevant"]];
+const KEY = "discovery:" + LABEL + ":r" + ROUND;
+let S = { a:{}, st:{}, wrong:{}, fix:{}, extra:"", ready:"" };
+try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) S = Object.assign(S, saved); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderFunnel(){
+  const at = STAGES.findIndex(s => s[0] === STAGE);
+  document.getElementById("funnel").innerHTML = STAGES.map((s, i) =>
+    `<div class="fstep ${i < at ? "past" : i === at ? "now" : ""}"><span class="fn">${i + 1}</span><span class="ft">${s[1]}</span><span class="fd">${s[2]}</span></div>`).join("");
+  const name = STAGES[at] ? STAGES[at][1] : STAGE;
+  document.getElementById("rchip").textContent = `Round ${ROUND} · ${name}`;
+  document.getElementById("mround").textContent = `Round ${ROUND}, the ${name.toLowerCase()} stage. ${QUESTIONS.length} questions.`;
+}
+
+function renderKnown(){
+  const tb = document.querySelector("#known tbody");
+  tb.innerHTML = "";
+  KNOWN.forEach(k => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="kid">${esc(k.id)}</td>
+      <td>${esc(k.fact)}<div><span class="basis ${k.basis}">${k.basis}</span></div>
+        <button class="wrongbtn" type="button">This is wrong</button>
+        <div class="fix"><textarea class="fixta" placeholder="What is true instead?"></textarea></div></td>
+      <td class="ksrc">${esc(k.source)}</td>`;
+    const btn = tr.querySelector(".wrongbtn"), fix = tr.querySelector(".fix"), ta = tr.querySelector("textarea");
+    const paint = () => { btn.classList.toggle("on", !!S.wrong[k.id]); fix.classList.toggle("show", !!S.wrong[k.id]); tr.classList.toggle("wrong", !!S.wrong[k.id]); };
+    btn.onclick = () => { S.wrong[k.id] = !S.wrong[k.id]; paint(); save(); };
+    ta.value = S.fix[k.id] || "";
+    ta.oninput = () => { S.fix[k.id] = ta.value; save(); };
+    paint();
+    tb.appendChild(tr);
+  });
+}
+
+function renderQuestions(){
+  const host = document.getElementById("questions");
+  QUESTIONS.forEach((q, i) => {
+    const el = document.createElement("div");
+    el.className = "q"; el.id = "q-" + q.id;
+    el.innerHTML = `
+      <div class="q-head"><span class="q-num">${esc(q.id)}</span>
+        <div class="q-text">${esc(q.q)}${q.from ? `<div><span class="q-from">Drills into ${esc(q.from)}</span></div>` : ""}</div></div>
+      <div class="q-body">
+        <div class="lbl">Why I am asking</div><div class="q-why">${esc(q.why)}</div>
+        ${q.prompts && q.prompts.length ? `<div class="lbl">A good answer mentions</div><div class="q-prompts">${q.prompts.map(p => `<span>${esc(p)}</span>`).join("")}</div>` : ""}
+        <textarea class="ans" placeholder="Your answer, in your own words."></textarea>
+        ${q.guess ? `<details class="guess"><summary>My guess, if you would rather not answer</summary><p>${esc(q.guess)}</p></details>` : ""}
+        <div class="status">${STATUS.map(([v, l]) => `<button class="sbtn ${v}" type="button" data-v="${v}">${l}</button>`).join("")}</div>
+      </div>`;
+    const ta = el.querySelector("textarea.ans");
+    ta.value = S.a[q.id] || "";
+    ta.oninput = () => {
+      S.a[q.id] = ta.value;
+      if (ta.value.trim() && (!S.st[q.id] || S.st[q.id] === "guess" || S.st[q.id] === "skip")) S.st[q.id] = "answered";
+      if (!ta.value.trim() && S.st[q.id] === "answered") delete S.st[q.id];
+      paintQ(q, el); save(); update();
+    };
+    el.querySelectorAll(".sbtn").forEach(b => b.onclick = () => {
+      S.st[q.id] = S.st[q.id] === b.dataset.v ? undefined : b.dataset.v;
+      paintQ(q, el); save(); update();
+    });
+    paintQ(q, el);
+    host.appendChild(el);
+  });
+}
+
+function paintQ(q, el){
+  const st = S.st[q.id], has = !!(S.a[q.id] || "").trim();
+  el.querySelectorAll(".sbtn").forEach(b => {
+    b.classList.toggle("sel", b.dataset.v === st);
+    if (b.dataset.v === "answered") b.disabled = !has;
+  });
+  el.classList.toggle("done", !!st);
+}
+
+function renderRest(){
+  const ex = document.getElementById("extra");
+  ex.value = S.extra || "";
+  ex.oninput = () => { S.extra = ex.value; save(); };
+  document.querySelectorAll(".rbtn").forEach(b => b.onclick = () => {
+    S.ready = S.ready === b.dataset.v ? "" : b.dataset.v;
+    document.querySelectorAll(".rbtn").forEach(x => x.classList.toggle("sel", x.dataset.v === S.ready));
+    save();
+  });
+  document.querySelectorAll(".rbtn").forEach(x => x.classList.toggle("sel", x.dataset.v === S.ready));
+  const hist = document.getElementById("hist");
+  if (!HISTORY.length) document.getElementById("histwrap").style.display = "none";
+  hist.innerHTML = HISTORY.map(h => `<li><b>Round ${h.round}</b> (${esc(h.stage)}), ${esc(h.gist)} <code>${esc(h.file)}</code></li>`).join("");
+}
+
+function update(){
+  const n = QUESTIONS.filter(q => S.st[q.id]).length;
+  document.getElementById("pcount").textContent = `${n} of ${QUESTIONS.length} answered`;
+  document.getElementById("pfill").style.width = (QUESTIONS.length ? n / QUESTIONS.length * 100 : 0) + "%";
+}
+
+function compile(){
+  const STL = Object.fromEntries(STATUS);
+  const L = [`DISCOVERY ANSWERS, ${LABEL}, round ${ROUND} (${STAGE})`, ""];
+  const wrong = KNOWN.filter(k => S.wrong[k.id]);
+  L.push("## Corrections to what you know");
+  if (!wrong.length) L.push("- none. Every fact in the list stands.");
+  wrong.forEach(k => L.push(`- ${k.id} IS WRONG: ${k.fact}`, `  TRUE INSTEAD: ${(S.fix[k.id] || "").trim() || "(not stated, ask me)"}`));
+  L.push("", "## Answers");
+  QUESTIONS.forEach(q => {
+    const st = S.st[q.id];
+    L.push(`- ${q.id} [${st ? STL[st].toUpperCase() : "NO ANSWER"}] ${q.q}`);
+    const a = (S.a[q.id] || "").trim();
+    if (a) a.split("\n").forEach(line => L.push("  > " + line));
+    if (st === "guess") L.push("  > Use your guess: " + q.guess);
+  });
+  L.push("", "## Not asked, but you should know");
+  L.push((S.extra || "").trim() ? (S.extra.trim().split("\n").map(x => "> " + x).join("\n")) : "- nothing more.");
+  L.push("", "## Next");
+  L.push(S.ready === "backbrief" ? "- Show me the backbrief explainer." : S.ready === "more" ? "- Ask me another round." : "- Your call: another round or the backbrief.");
+  const open = QUESTIONS.length - QUESTIONS.filter(q => S.st[q.id]).length;
+  const fin = document.getElementById("final");
+  fin.style.display = "block";
+  fin.classList.toggle("partial", open > 0);
+  document.getElementById("ftitle").textContent = open ? `Answers so far, ${open} question(s) still blank` : "All questions answered";
+  document.getElementById("out").textContent = L.join("\n");
+}
+
+document.getElementById("compile").onclick = compile;
+document.getElementById("copy").onclick = () => {
+  const t = document.getElementById("out").textContent, b = document.getElementById("copy");
+  const ok = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy answer block", 1600); };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, () => { b.textContent = "Select the text and copy it"; });
+  else b.textContent = "Select the text and copy it";
+};
+
+
+const SEC_KEY = KEY + ":sec";
+let secState = {}; try { secState = JSON.parse(localStorage.getItem(SEC_KEY)) || {}; } catch(e) {}
+document.querySelectorAll(".sec").forEach(sec => {
+  const k = sec.dataset.sec;
+  if (secState[k]) sec.classList.add("collapsed");
+  sec.querySelector(".sec-h").onclick = () => {
+    sec.classList.toggle("collapsed");
+    secState[k] = sec.classList.contains("collapsed");
+    try { localStorage.setItem(SEC_KEY, JSON.stringify(secState)); } catch(e) {}
+  };
+});
+
+renderFunnel(); renderKnown(); renderQuestions(); renderRest(); update();
+</script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Risk Assessment: {{TITLE}}</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --bg:#f9f9f7; --card:#ffffff; --border:#e2e2dd;
+    --accent:#4a3aff; --accent-soft:#ece9ff;
+    --pass:#1d7a3a; --pass-bg:#e6f5eb; --pass-bd:#a7d5b7;
+    --warn:#b45309; --warn-bg:#fef3c7; --warn-bd:#fcd96b;
+    --fail:#b91c1c; --fail-bg:#fee2e2; --fail-bd:#f5a3a3;
+    --crit:#7f1d1d; --crit-bg:#fbd5d5;
+    --muted:#6b7280; --code-bg:#0f1320; --code-ink:#e8ecff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding:0 0 90px}
+  .wrap{max-width:880px;margin:0 auto;padding:34px 22px}
+  h1{font-size:1.55rem;font-weight:800;letter-spacing:-.01em}
+  .subtitle{color:var(--muted);font-size:.92rem;margin:4px 0 22px}
+  code{background:#eef0f4;border:1px solid #e0e2e8;padding:1px 6px;border-radius:4px;font-family:'Courier New',monospace;font-size:.85em}
+  
+  .meta-table{width:100%;border-collapse:collapse;font-size:.88rem;margin:8px 0 22px;background:var(--card);border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+  .meta-table td{padding:8px 12px;border-bottom:1px solid var(--border)}
+  .meta-table tr:last-child td{border-bottom:none}
+  .meta-table td:first-child{font-weight:700;width:150px;background:#f4f4f0}
+  .jargon-badge{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+  .jdot{width:9px;height:9px;border-radius:50%;background:var(--pass)}
+  
+  details.gloss{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:2px 18px;margin:0 0 26px}
+  details.gloss summary{cursor:pointer;font-weight:800;padding:12px 0;font-size:.92rem;list-style:none;display:flex;align-items:center;gap:9px}
+  details.gloss summary::-webkit-details-marker{display:none}
+  details.gloss summary::before{content:"▸";color:var(--accent);transition:transform .2s}
+  details.gloss[open] summary::before{transform:rotate(90deg)}
+  details.gloss dl{display:grid;grid-template-columns:170px 1fr;gap:7px 16px;padding:4px 0 16px}
+  details.gloss dt{font-weight:800;color:var(--accent);font-size:.85rem}
+  details.gloss dd{font-size:.87rem}
+  
+  .bluf{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:16px 20px;margin-bottom:30px}
+  .bluf .tag{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);display:block;margin-bottom:5px}
+  .bluf .verdict{font-size:1.08rem;font-weight:700}
+  
+  section.block{margin:0 0 34px}
+  .sec-head{font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .sec-head .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;background:var(--accent-soft);color:var(--accent);flex-shrink:0}
+  .note{font-size:.87rem;color:var(--muted);margin:12px 0 0}
+  .note b{color:var(--ink)}
+  .basis{background:#f4f4f0;border-radius:7px;padding:11px 14px;font-size:.87rem;margin-top:12px}
+  .basis div{margin:3px 0}
+  .basis b{font-weight:800}
+  
+  .matrix{width:100%;border-collapse:separate;border-spacing:5px;margin:2px 0}
+  .matrix th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:800;padding:4px 6px;vertical-align:bottom}
+  .matrix th.corner{background:transparent}
+  .matrix td.axis{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:800;text-align:right;padding-right:8px;width:92px;vertical-align:middle}
+  .matrix td.cell{border-radius:8px;padding:14px 10px;text-align:center;font-size:.8rem;font-weight:700;color:#3a3a3a;border:1px solid rgba(0,0,0,.04);position:relative;min-height:58px}
+  .cell.lo{background:var(--pass-bg)} .cell.md{background:var(--warn-bg)}
+  .cell.hi{background:var(--fail-bg)} .cell.cr{background:var(--crit-bg)}
+  .cell .lvl{display:block;font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;opacity:.6;margin-top:2px}
+  
+  .cell.plotted{outline:2.5px solid var(--ink);outline-offset:1px}
+  .cell.plotted::after{content:"◉ assessed";position:absolute;top:5px;left:0;right:0;font-size:.6rem;font-weight:800;color:var(--ink);letter-spacing:.03em}
+  .legend-tints{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-size:.78rem;color:var(--muted)}
+  .legend-tints span{display:inline-flex;align-items:center;gap:6px}
+  .swatch{width:13px;height:13px;border-radius:3px;border:1px solid rgba(0,0,0,.06)}
+  
+  table.carver{border-collapse:collapse;width:100%;font-size:.86rem;margin:2px 0}
+  table.carver th,table.carver td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+  table.carver th{background:#eef2f7;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+  table.carver td.factor{font-weight:800;width:150px}
+  table.carver td.sc{text-align:center;font-weight:800;width:64px}
+  table.carver tr.total td{background:#f4f4f0;font-weight:800;border-top:2px solid var(--border)}
+  table.carver td.pct{text-align:center}
+  .carver-legend{font-size:.8rem;color:var(--muted);margin-top:10px;line-height:1.5}
+  .carver-legend b{color:var(--ink)}
+  
+  .band{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:2px 0}
+  .band .seg{border-radius:8px;padding:14px 8px;text-align:center;font-weight:800;font-size:.86rem;border:1px solid rgba(0,0,0,.04);opacity:.4;transition:none}
+  .seg.s-lo{background:var(--pass-bg);color:var(--pass)}
+  .seg.s-md{background:var(--warn-bg);color:var(--warn)}
+  .seg.s-hi{background:var(--fail-bg);color:var(--fail)}
+  .seg.s-cr{background:var(--crit-bg);color:var(--crit)}
+  .seg.active{opacity:1;outline:2.5px solid currentColor;outline-offset:1px}
+  .seg small{display:block;font-size:.64rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.7;margin-top:3px}
+  .band-fill{margin-top:12px;font-size:.9rem}
+  .band-fill b{font-weight:800}
+  
+  .rec{background:var(--pass-bg);border:1px solid var(--pass-bd);border-left:4px solid var(--pass);border-radius:8px;padding:15px 18px}
+  .rec .head{font-weight:800;color:var(--pass);margin-bottom:6px;font-size:.95rem}
+  .rec .fork{background:#fff;border:1px solid var(--pass-bd);border-radius:7px;padding:10px 13px;margin:10px 0;font-size:.9rem}
+  .rec .fork b{color:var(--pass)}
+  .rec .mgmt{font-size:.88rem;margin-top:8px}
+  .rec .mgmt b{font-weight:800}
+  footer{max-width:880px;margin:44px auto 0;padding:16px 22px 0;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>{{TITLE}}</h1>
+  <p class="subtitle">{{SUBTITLE}}</p>
+
+  <table class="meta-table">
+    <tr><td>Project</td><td>{{PROJECT}}</td></tr>
+    <tr><td>Prepared for</td><td>{{PREPARED_FOR}}</td></tr>
+    <tr><td>Date</td><td>{{DATE}}</td></tr>
+    <tr><td>Jargon</td><td><span class="jargon-badge"><span class="jdot"></span> Low</span>, a few risk terms, all defined in the glossary below.</td></tr>
+    <tr><td>Assesses</td><td>{{WHAT_IS_ASSESSED}}</td></tr>
+  </table>
+
+  <details class="gloss">
+    <summary>📖 Glossary, the terms in this brief, in plain English</summary>
+    <dl>
+      <dt>Severity</dt><dd>How bad the impact is <em>if</em> the risk happens (money, time, trust, safety).</dd>
+      <dt>Probability</dt><dd>How likely the risk is to happen at all.</dd>
+      <dt>Risk matrix</dt><dd>A grid that combines severity × probability into one at-a-glance level.</dd>
+      <dt>CARVER</dt><dd>A 6-factor scoring method (Criticality, Accessibility, Recoverability, Vulnerability, Effect, Recognizability) that turns a fuzzy "how exposed are we?" into a number out of 30.</dd>
+      <dt>Mitigate / Accept / Transfer / Avoid</dt><dd>The four ways to handle a risk: reduce it, live with it, hand it off (e.g. insure), or do not do the risky thing.</dd>
+    </dl>
+  </details>
+
+  
+  <div class="bluf">
+    <span class="tag">Headline, the one lesson</span>
+    <div class="verdict">{{RISK_VERDICT}}</div>
+  </div>
+
+  
+  <section class="block">
+    <div class="sec-head"><span class="n">2</span> Severity × Probability</div>
+    <table class="matrix">
+      <tr>
+        <th class="corner"></th>
+        <th>Unlikely</th><th>Possible</th><th>Likely</th>
+      </tr>
+      <tr>
+        <td class="axis">High severity</td>
+        <td class="cell md">Medium<span class="lvl">sev·unlikely</span></td>
+        <td class="cell hi">High<span class="lvl">sev·possible</span></td>
+        <td class="cell cr plotted">Critical<span class="lvl">sev·likely</span></td>
+      </tr>
+      <tr>
+        <td class="axis">Medium severity</td>
+        <td class="cell lo">Low<span class="lvl">med·unlikely</span></td>
+        <td class="cell md">Medium<span class="lvl">med·possible</span></td>
+        <td class="cell hi">High<span class="lvl">med·likely</span></td>
+      </tr>
+      <tr>
+        <td class="axis">Low severity</td>
+        <td class="cell lo">Low<span class="lvl">low·unlikely</span></td>
+        <td class="cell lo">Low<span class="lvl">low·possible</span></td>
+        <td class="cell md">Medium<span class="lvl">low·likely</span></td>
+      </tr>
+    </table>
+    <div class="legend-tints">
+      <span><span class="swatch" style="background:var(--pass-bg)"></span> Low</span>
+      <span><span class="swatch" style="background:var(--warn-bg)"></span> Medium</span>
+      <span><span class="swatch" style="background:var(--fail-bg)"></span> High</span>
+      <span><span class="swatch" style="background:var(--crit-bg)"></span> Critical</span>
+      <span>◉ = the assessed item ({{PLOTTED_CELL}})</span>
+    </div>
+    <p class="note"><b>The grid is the easy part.</b> How you <em>measure</em> severity and probability matters far more than how many cells the grid has, a plot in the wrong cell is worse than no grid. State the basis for each:</p>
+    <div class="basis">
+      <div><b>Severity basis:</b> {{SEVERITY_BASIS}}</div>
+      <div><b>Probability basis:</b> {{PROBABILITY_BASIS}}</div>
+    </div>
+  </section>
+
+  
+  <section class="block">
+    <div class="sec-head"><span class="n">3</span> CARVER score</div>
+    <table class="carver">
+      <tr><th>Factor</th><th style="text-align:center">Score /5</th><th>Rationale</th></tr>
+      <tr><td class="factor">Criticality</td><td class="sc">{{C_SCORE}}</td><td>{{C_RATIONALE}}</td></tr>
+      <tr><td class="factor">Accessibility</td><td class="sc">{{A_SCORE}}</td><td>{{A_RATIONALE}}</td></tr>
+      <tr><td class="factor">Recoverability</td><td class="sc">{{R_SCORE}}</td><td>{{R_RATIONALE}}</td></tr>
+      <tr><td class="factor">Vulnerability</td><td class="sc">{{V_SCORE}}</td><td>{{V_RATIONALE}}</td></tr>
+      <tr><td class="factor">Effect</td><td class="sc">{{E_SCORE}}</td><td>{{E_RATIONALE}}</td></tr>
+      <tr><td class="factor">Recognizability</td><td class="sc">{{RECOG_SCORE}}</td><td>{{RECOG_RATIONALE}}</td></tr>
+      <tr class="total"><td class="factor">Total</td><td class="sc">{{CARVER_TOTAL}}/30</td><td class="pct"><b>{{CARVER_PCT}}%</b> normalized</td></tr>
+    </table>
+    <p class="carver-legend">
+      <b>Criticality</b>, how much damage its loss/failure causes. &nbsp;
+      <b>Accessibility</b>, how easily it can be reached/attacked. &nbsp;
+      <b>Recoverability</b>, how long to bounce back (higher = slower). &nbsp;
+      <b>Vulnerability</b>, how exposed it is to the threat. &nbsp;
+      <b>Effect</b>, the wider ripple beyond the target. &nbsp;
+      <b>Recognizability</b>, how obvious it is as a target.
+    </p>
+  </section>
+
+  
+  <section class="block">
+    <div class="sec-head"><span class="n">4</span> Overall risk level</div>
+    <div class="band">
+      <div class="seg s-lo">Low<small>monitor</small></div>
+      <div class="seg s-md">Medium<small>manage</small></div>
+      <div class="seg s-hi active">High<small>act soon</small></div>
+      <div class="seg s-cr">Critical<small>stop / escalate</small></div>
+    </div>
+    <p class="band-fill">Assessed level: <b>{{RISK_LEVEL}}</b>, {{RISK_LEVEL_REASON}}</p>
+  </section>
+
+  
+  <section class="block">
+    <div class="sec-head"><span class="n">5</span> Recommendation</div>
+    <div class="rec">
+      <div class="head">What to do</div>
+      <div>{{RECOMMENDATION}}</div>
+      <div class="fork"><b>Do this →</b> {{DO_X}} &nbsp;·&nbsp; <b>or →</b> {{OR_Y}}</div>
+      <div class="mgmt"><b>Risk-management stance:</b> {{RISK_MGMT_NOTE}} &nbsp;<span style="color:var(--muted)">(mitigate / accept / transfer / avoid)</span></div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  {{TITLE}} &bull; {{PROJECT}} &bull; risk assessment &bull; keep it to one clean page.
+</footer>
+</body>
+</html>

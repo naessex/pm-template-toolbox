@@ -1,5 +1,0 @@
-ID,Risk,Likelihood (1 to 5),Impact (1 to 5),Score (likelihood times impact),Response (avoid reduce transfer or accept),Action,Owner,Review date,Status
-R1,The label vendor changes its API during the build,2,4,8,Reduce,Pin the API version and test against the sandbox each week,Web developer,April 6,Open
-R2,Agents keep answering return emails the old way,4,3,12,Reduce,Auto-reply that points to the portal and a two-week coaching plan,Support lead,May 4,Open
-R3,Refunds post before the item arrives,2,5,10,Avoid,Refund only on the warehouse scan,Finance team,April 20,Closed
-R4,Launch slips past the summer sale,3,3,9,Accept,Launch a smaller form first and add the rest after the sale,Sam Patel,May 18,Open
