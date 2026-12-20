@@ -71,6 +71,54 @@ Your move: reply with your next action and when you will take it.
 
 Want the working version? The [html](html/README.md) folder holds fillable pages that run in any browser.
 
+## File structure
+
+```text
+pm-template-toolbox/
+├── README.md
+├── 00-system/                # how the system fits together
+│   ├── bidar-chain.md
+│   ├── four-ds.md
+│   ├── business-bow-tie.md
+│   └── hand-back-box.md
+├── 00-every-stage/           # used at every stage
+│   ├── sitrep.md
+│   ├── decision-guide.md
+│   ├── decision-log.md
+│   └── walkthrough.md
+├── 01-discovery/
+│   ├── experiment-card.md
+│   ├── user-story.md
+│   ├── discovery-guide.md
+│   ├── prd.md
+│   └── feature-prioritization.md
+├── 02-design/
+│   ├── groomed-ticket.md
+│   ├── raci.md
+│   ├── raci.csv
+│   ├── raci-example.csv
+│   ├── risk-register.md
+│   └── risk-register.csv
+├── 03-development/
+│   └── uat-review.md
+├── 04-deployment/
+│   └── change-request.md
+├── 05-after-action/
+│   ├── after-action-review.md
+│   └── rca.md
+├── html/                     # fillable pages that run in any browser
+│   ├── README.md
+│   ├── after-action-review.html
+│   ├── decision-guide.html
+│   ├── discovery-guide.html
+│   ├── experiment-card.html
+│   ├── feature-prioritization.html
+│   ├── risk-assessment.html
+│   ├── uat-review.html
+│   └── walkthrough.html
+└── LICENSE
+```
+
 ## License
 
 MIT. Copy, change and share them.
@@ -79,5 +127,5 @@ MIT. Copy, change and share them.
 
 | Date | Change |
 |---|---|
-| 2026-12-18 | First draft. |
+| 2026-12-18 | Created. |
 | 2026-12-20 | Rebuilt around the BIDAR chain, the four Ds and the business bow-tie, with a hand-back box on every template and fillable HTML versions. |
