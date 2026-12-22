@@ -1,6 +1,6 @@
-# Every template in this toolbox runs one loop: I believe something, I test it, I decide, I act, and I read the result.
+# Every template more or less runs on the BIDAR loop: belief, interpretation, decision, action, result.
 
-These are the templates I use to run projects and products. They are not a generic open, plan, run and close kit. They follow my own system: everything is an experiment, a decision or an action, and every project moves through four Ds. Each template has a blank to copy, a short filled example and a hand-back box at the end. All examples use Larkspur Outfitters, a fictional outdoor gear retailer. Every name, number and date in an example is invented.
+These are the templates I use to run projects and products. Everything is an experiment, a decision or an action, and every project moves through the four Ds. Each template has a blank to copy, a short filled example and a hand-back box at the end. All examples use Larkspur Outfitters, a fictional outdoor gear retailer. *Every name, number and date in an example is invented.*
 
 ## The spine: experiment, decision, action
 
@@ -12,7 +12,7 @@ flowchart LR
     R -->|"confirms or corrects"| B
 ```
 
-## The four Ds
+## 4Ds
 
 Discovery, design, development and deployment. A software factory runs inside them: requirements, building, validation, launch and monitoring. Development and deployment loop into each other, which is CI/CD. More in [00-system/four-ds.md](00-system/four-ds.md).
 
@@ -27,7 +27,7 @@ flowchart LR
 
 ## The business bow-tie
 
-I run a production cycle as a bow-tie. The left wing is the idea space, where we test the product against our requirements. The right wing is the marketplace, where we test it against real customers. The product is the knot. More in [00-system/business-bow-tie.md](00-system/business-bow-tie.md).
+I run a production cycle as a bow-tie. The left wing is the idea space, where we test the product against our requirements. The right wing is the marketplace, where we test it against real customers. The product in the center is the knot. More in [00-system/business-bow-tie.md](00-system/business-bow-tie.md).
 
 ## The templates
 
@@ -52,7 +52,7 @@ I run a production cycle as a bow-tie. The left wing is the idea space, where we
 
 ## Why every template ends with a hand-back box
 
-When I finish something, someone is waiting on it, a person or an AI agent. The hand-back box is the block at the end of every template that says: I finished this, here is what I produced, you are unblocked, now tell me your next action. It cuts the number of touches it takes to clear a blocker, which shortens the first response time and the time to resolution. More in [00-system/hand-back-box.md](00-system/hand-back-box.md).
+When I finish something, someone is waiting on it, a person or an AI agent. The hand-back box is the block at the end of every template that says: I finished this, here is what I produced, you are unblocked, now tell me your next action. It cuts the number of touches it takes to clear a blocker, which shortens the time to resolution on any task or project. More in [00-system/hand-back-box.md](00-system/hand-back-box.md).
 
 ```text
 I finished: <the template and the project>
