@@ -12,7 +12,7 @@ flowchart LR
     R -->|"confirms or corrects"| B
 ```
 
-## 4Ds
+## 4Ds Loop
 
 Discovery, design, development and deployment. A software factory runs inside them: requirements, building, validation, launch and monitoring. Development and deployment loop into each other, which is CI/CD. More in [00-system/four-ds.md](00-system/four-ds.md).
 
