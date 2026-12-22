@@ -2,9 +2,9 @@
 
 These are the templates I use to run projects and products. Everything is an experiment, a decision or an action, and every project moves through the four Ds. Each template has a blank to copy, a short filled example and a hand-back box at the end. All examples use Larkspur Outfitters, a fictional outdoor gear retailer. *Every name, number and date in an example is invented.*
 
-## The spine: experiment, decision, action
+## BIDAR Chain
 
-My BIDAR chain is beliefs, interpretations, decisions, actions and results. A belief is a hypothesis: *I believe that if I do X, then Y should happen.* I test it against reality, interpret the result, decide, act, and let the results correct the belief. More in [00-system/bidar-chain.md](00-system/bidar-chain.md).
+My BIDAR chain (or loop really) is beliefs, interpretations, decisions, actions and results. A belief is a hypothesis: *I believe that if I do X, then Y should happen.* I test it against reality, interpret the result, decide, act, and let the results correct the belief. More in [00-system/bidar-chain.md](00-system/bidar-chain.md).
 
 ```mermaid
 flowchart LR
